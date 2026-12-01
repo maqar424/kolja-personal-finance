@@ -1,0 +1,36 @@
+# --- Persönliche Daten: NIEMALS committen (Repo ist öffentlich) ---
+# SQLite-Datenbank inkl. WAL-/SHM-Dateien und Backups
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+data/
+backups/
+# Exporte aus der App (CSV/JSON mit echten Ausgaben)
+exports/
+finanz-export-*.csv
+finanz-export-*.json
+# Entwicklungsnotizen aus der App (können persönliche Details enthalten)
+docs/DEV_NOTES.md
+
+# --- Umgebung / Geheimnisse ---
+.env
+.env.*
+!.env.example
+
+# --- Abhängigkeiten und Build ---
+node_modules/
+dist/
+build/
+.svelte-kit/
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# --- Editor / System ---
+.DS_Store
+.vscode/
+.idea/
