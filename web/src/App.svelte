@@ -9,6 +9,8 @@
   import ManageBudgets from './pages/ManageBudgets.svelte';
   import History from './pages/History.svelte';
   import Analysis from './pages/Analysis.svelte';
+  import DevNotes from './pages/DevNotes.svelte';
+  import Settings from './pages/Settings.svelte';
   import NotFound from './pages/NotFound.svelte';
 
   let menuOpen = $state(false);
@@ -17,6 +19,8 @@
     { href: '#/', label: 'Übersicht', icon: '👛' },
     { href: '#/historie', label: 'Historie & Analyse', icon: '📊' },
     { href: '#/budgets', label: 'Budgets verwalten', icon: '🗂️' },
+    { href: '#/notizen', label: 'Entwicklungsnotizen', icon: '📝' },
+    { href: '#/einstellungen', label: 'Einstellungen & Export', icon: '⚙️' },
   ];
 
   const page = $derived(route.path[0] ?? '');
@@ -69,6 +73,10 @@
     {#key `${id}/${route.path[2] ?? ''}`}<BudgetDetail budgetId={id} period={route.path[2]} />{/key}
   {:else if page === 'budgets'}
     <ManageBudgets />
+  {:else if page === 'notizen'}
+    <DevNotes />
+  {:else if page === 'einstellungen'}
+    <Settings />
   {:else if page === 'historie'}
     <History />
   {:else if page === 'analyse' && /^\d{4}-\d{2}$/.test(route.path[1] ?? '')}
