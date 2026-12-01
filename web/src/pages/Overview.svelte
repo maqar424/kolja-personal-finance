@@ -3,11 +3,24 @@
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
   import BudgetCard from '../lib/components/BudgetCard.svelte';
+  import { analysisSeen, markAnalysisSeen } from '../lib/analysis-seen';
+  import { monthName } from '@finanz/shared';
   import { overviewCache } from '../lib/state.svelte';
 
   let error = $state<string | null>(null);
   const data = $derived(overviewCache.data);
   let highlightId = $state<number | null>(null);
+  let dismissed = $state(false);
+  const readyMonth = $derived(
+    data?.analysisReadyMonth && !dismissed && !analysisSeen(data.analysisReadyMonth)
+      ? data.analysisReadyMonth
+      : null,
+  );
+
+  function dismiss() {
+    if (readyMonth) markAnalysisSeen(readyMonth);
+    dismissed = true;
+  }
 
   async function load() {
     try {
@@ -51,6 +64,15 @@
   {#if data}
     <h1 class="month">{periodLabel('monthly', data.monthKey)}</h1>
 
+    {#if readyMonth}
+      <div class="card analysis-hint">
+        <a href="#/analyse/{readyMonth}">
+          📊 Dein {monthName(readyMonth)} ist ausgewertet <span aria-hidden="true">›</span>
+        </a>
+        <button class="close" aria-label="Hinweis ausblenden" onclick={dismiss}>×</button>
+      </div>
+    {/if}
+
     {#if data.monthly.length}
       <h2 class="section-title">Monatsbudgets</h2>
       <div class="stack">
@@ -91,6 +113,30 @@
     margin: 8px 4px 0;
     font-size: 1.6rem;
     font-weight: 800;
+  }
+  .analysis-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding: 4px 4px 4px 16px;
+    background: var(--good-bg);
+    box-shadow: none;
+  }
+  .analysis-hint a {
+    flex: 1;
+    padding: 10px 0;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .close {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 1.4rem;
+    color: var(--muted);
   }
   .empty {
     display: grid;

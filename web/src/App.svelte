@@ -7,12 +7,15 @@
   import ExpenseForm from './pages/ExpenseForm.svelte';
   import BudgetDetail from './pages/BudgetDetail.svelte';
   import ManageBudgets from './pages/ManageBudgets.svelte';
+  import History from './pages/History.svelte';
+  import Analysis from './pages/Analysis.svelte';
   import NotFound from './pages/NotFound.svelte';
 
   let menuOpen = $state(false);
 
   const menu = [
     { href: '#/', label: 'Übersicht', icon: '👛' },
+    { href: '#/historie', label: 'Historie & Analyse', icon: '📊' },
     { href: '#/budgets', label: 'Budgets verwalten', icon: '🗂️' },
   ];
 
@@ -66,6 +69,10 @@
     {#key `${id}/${route.path[2] ?? ''}`}<BudgetDetail budgetId={id} period={route.path[2]} />{/key}
   {:else if page === 'budgets'}
     <ManageBudgets />
+  {:else if page === 'historie'}
+    <History />
+  {:else if page === 'analyse' && /^\d{4}-\d{2}$/.test(route.path[1] ?? '')}
+    {#key route.path[1]}<Analysis month={route.path[1]!} />{/key}
   {:else}
     <NotFound />
   {/if}
