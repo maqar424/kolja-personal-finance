@@ -21,7 +21,6 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 300m
     logging:
       driver: local
       options:

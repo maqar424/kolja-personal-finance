@@ -33,6 +33,9 @@ ENV NODE_ENV=production \
     PORT=3000 \
     DATA_DIR=/data \
     TZ=Europe/Berlin
+# Caps the JS heap inside Node. Works without kernel memory cgroups, which
+# Raspberry Pi OS disables by default (Docker's mem_limit would be ignored there).
+ENV NODE_OPTIONS=--max-old-space-size=192
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./

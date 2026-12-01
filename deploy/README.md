@@ -73,6 +73,17 @@ Das stellt `https://<pi>.<tailnet>.ts.net` mit echtem Zertifikat bereit und leit
 `http://127.0.0.1:3000` weiter. Die Einstellung bleibt über Neustarts erhalten.
 (Ältere Tailscale-Versionen: `sudo tailscale serve --bg https / http://127.0.0.1:3000`.)
 
+**Läuft auf dem Pi schon ein anderer Dienst über `tailscale serve`?** Dann nicht den Befehl oben
+verwenden (er würde Port 443 überschreiben), sondern einen eigenen HTTPS-Port nehmen:
+
+```bash
+tailscale serve status                       # welche Ports sind schon belegt?
+sudo tailscale serve --bg --https=8443 3000  # App unter https://<pi>.<tailnet>.ts.net:8443
+```
+
+Einen Unterpfad (`--set-path`) bitte nicht verwenden, die App muss unter `/` laufen. Nur die App
+wieder entfernen: `sudo tailscale serve --https=8443 off`.
+
 **Niemals** `tailscale funnel`, eine Portweiterleitung am Router oder eine andere Port-Freigabe in
 `docker-compose.yml` (z. B. `3000:3000` ohne `127.0.0.1:`) verwenden: Die App hat keinen Login und
 darf nicht aus dem offenen Internet oder dem Heimnetz erreichbar sein.
@@ -120,6 +131,19 @@ Compose-Datei, wird nicht eingecheckt):
 
 Der Container selbst ist schreibgeschützt (`read_only`), läuft ohne Root-Rechte und ohne
 Linux-Capabilities; geschrieben wird nur in den Datenordner.
+
+### Speicher
+
+Node begrenzt seinen Speicher im Container selbst (`NODE_OPTIONS=--max-old-space-size=192` im
+`Dockerfile`); die App braucht im Betrieb etwa 30–60 MB. Ein Docker-Speicherlimit (`mem_limit`)
+ist bewusst nicht gesetzt: Raspberry Pi OS schaltet die nötige Kernel-Funktion (Memory-cgroup)
+standardmäßig ab, Docker würde es mit der Warnung „Your kernel does not support memory limit
+capabilities“ ignorieren.
+
+Wer trotzdem eine harte Grenze möchte: in `/boot/firmware/cmdline.txt` ans Ende der (einzigen)
+Zeile ` cgroup_enable=memory cgroup_memory=1` anhängen, neu starten, prüfen mit
+`docker info | grep -i "memory limit"` (keine Warnung mehr) und dann in `docker-compose.yml` beim
+Dienst `mem_limit: 300m` ergänzen.
 
 ## Daten
 
