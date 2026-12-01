@@ -11,8 +11,10 @@ export interface Config {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     port: Number(env.PORT ?? 3000),
-    // Never configurable: access from outside only goes through `tailscale serve`.
-    host: '127.0.0.1',
+    // Default: local only. Inside the Docker container HOST=0.0.0.0 is needed, but
+    // docker-compose.yml publishes the port on the host's 127.0.0.1 only, so access
+    // from outside still only goes through `tailscale serve`.
+    host: env.HOST ?? '127.0.0.1',
     dataDir: resolve(env.DATA_DIR ?? '/var/lib/finanz-pwa'),
     staticDir: resolve(
       env.STATIC_DIR ?? fileURLToPath(new URL('../../web/dist/', import.meta.url)),

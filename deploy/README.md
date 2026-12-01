@@ -1,26 +1,38 @@
-# Installation auf dem Raspberry Pi
+# Installation auf dem Raspberry Pi (Docker)
 
-Ziel: Die App läuft als systemd-Dienst auf dem Pi, lauscht nur auf `127.0.0.1:3000` und ist
-ausschließlich über Tailscale per HTTPS erreichbar. Kein Login: Der Schutz ist allein dein Tailnet.
+Ziel: Die App läuft in **einem Docker-Container** auf dem Pi. Der Container ist nur über
+`127.0.0.1:3000` des Pi erreichbar; nach außen geht es ausschließlich über `tailscale serve`
+(HTTPS, nur im eigenen Tailnet). Kein Login: Der Schutz ist allein dein Tailnet.
 
-Getestet für Raspberry Pi OS 64-bit (Bookworm) auf Pi 4/5. Platzhalter in spitzen Klammern
-(`<pi>`, `<tailnet>`) durch deine Werte ersetzen.
+Für Raspberry Pi OS 64-bit (Bookworm) auf Pi 4/5. Platzhalter in spitzen Klammern (`<pi>`,
+`<tailnet>`) durch deine Werte ersetzen.
+
+```
+Handy ──(Tailnet, HTTPS)──> tailscale serve (Pi-Host) ──> 127.0.0.1:3000 ──> Container finanz-pwa
+                                                                              └─ /var/lib/finanz-pwa (SQLite)
+```
 
 ## 1. Einmalig: Pi vorbereiten
 
-```bash
-# Node.js 22 LTS (ARM64) über NodeSource
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt-get install -y nodejs rsync
-node -v   # v22.x
+Docker installieren:
 
-# Eigener Systemnutzer und Programmordner
-sudo useradd --system --home /opt/finanz-pwa --shell /usr/sbin/nologin finanz
-sudo mkdir -p /opt/finanz-pwa
-sudo chown "$USER" /opt/finanz-pwa
+```bash
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker "$USER"   # danach einmal ab- und wieder anmelden
+docker compose version             # Compose-Plugin ist dabei
 ```
 
-Tailscale installieren und anmelden (falls noch nicht geschehen):
+Docker startet beim Booten automatisch (`systemctl is-enabled docker` → `enabled`).
+
+Ordner für die Datenbank anlegen. Der Container läuft als Nutzer mit der ID 1000:
+
+```bash
+sudo mkdir -p /var/lib/finanz-pwa
+sudo chown 1000:1000 /var/lib/finanz-pwa
+sudo chmod 700 /var/lib/finanz-pwa
+```
+
+Tailscale auf dem Pi (nicht im Container) installieren und anmelden, falls noch nicht geschehen:
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
@@ -30,42 +42,27 @@ sudo tailscale up
 In der Tailscale-Admin-Konsole unter **DNS** müssen **MagicDNS** und **HTTPS Certificates**
 aktiviert sein.
 
-## 2. Bauen und übertragen (auf dem Entwicklungsrechner)
+## 2. Code holen und Container starten
+
+Das Repository enthält keine persönlichen Daten und kann direkt auf den Pi geklont werden:
 
 ```bash
-npm ci
-npm test
-npm run build          # baut web/dist und server/dist
-
-rsync -av --delete \
-  --exclude node_modules --exclude data --exclude .git --exclude '.env*' \
-  --exclude docs/DEV_NOTES.md --exclude test-results --exclude playwright-report \
-  ./ <pi>:/opt/finanz-pwa/
+git clone https://github.com/maqar424/kolja-personal-finance.git ~/finanz-pwa
+cd ~/finanz-pwa
+docker compose up -d --build
 ```
 
-`--exclude data` ist wichtig: So landet keine Entwicklungs-Datenbank auf dem Pi, und
-`--delete` kann nichts außerhalb von `/opt/finanz-pwa` löschen. Die echte Datenbank liegt in
-`/var/lib/finanz-pwa` und wird vom Kopieren nie berührt.
-
-## 3. Auf dem Pi: Abhängigkeiten und Dienst
+Der erste Build dauert auf dem Pi einige Minuten. Danach:
 
 ```bash
-cd /opt/finanz-pwa
-npm ci --omit=dev      # nur Laufzeit-Pakete; better-sqlite3 kommt als fertiges ARM64-Prebuild
-
-sudo cp deploy/finanz-pwa.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now finanz-pwa
-systemctl status finanz-pwa
-curl -s http://127.0.0.1:3000/api/budgets   # sollte die vier Start-Budgets zeigen
+docker compose ps                                  # Status sollte "healthy" werden
+curl -s http://127.0.0.1:3000/api/budgets          # zeigt die vier Start-Budgets
+docker compose logs -f                             # Logs ansehen
 ```
 
-Falls `npm ci` für `better-sqlite3` doch kompilieren will (kein Prebuild gefunden), einmalig
-`sudo apt-get install -y build-essential python3` und `npm ci --omit=dev` wiederholen.
+Der Container startet nach einem Neustart des Pi automatisch wieder (`restart: unless-stopped`).
 
-Logs ansehen: `journalctl -u finanz-pwa -f`
-
-## 4. HTTPS über Tailscale
+## 3. HTTPS über Tailscale
 
 ```bash
 sudo tailscale serve --bg 3000
@@ -76,30 +73,32 @@ Das stellt `https://<pi>.<tailnet>.ts.net` mit echtem Zertifikat bereit und leit
 `http://127.0.0.1:3000` weiter. Die Einstellung bleibt über Neustarts erhalten.
 (Ältere Tailscale-Versionen: `sudo tailscale serve --bg https / http://127.0.0.1:3000`.)
 
-**Niemals** `tailscale funnel` oder eine Portweiterleitung am Router verwenden: Die App hat keinen
-Login und darf nicht aus dem offenen Internet erreichbar sein.
+**Niemals** `tailscale funnel`, eine Portweiterleitung am Router oder eine andere Port-Freigabe in
+`docker-compose.yml` (z. B. `3000:3000` ohne `127.0.0.1:`) verwenden: Die App hat keinen Login und
+darf nicht aus dem offenen Internet oder dem Heimnetz erreichbar sein.
 
-## 5. Auf dem Handy installieren
+## 4. Auf dem Handy installieren
 
 Das Handy muss im selben Tailnet sein (Tailscale-App, angemeldet).
 
 - **iPhone (Safari):** `https://<pi>.<tailnet>.ts.net` öffnen → Teilen → „Zum Home-Bildschirm“.
 - **Android (Chrome):** Adresse öffnen → Menü ⋮ → „App installieren“.
 
-Die App startet dann ohne Browserleiste im Vollbild.
+Die App startet dann ohne Browserleiste.
 
-## 6. Updates
-
-Schritt 2 wiederholen, dann auf dem Pi:
+## 5. Updates
 
 ```bash
-cd /opt/finanz-pwa && npm ci --omit=dev && sudo systemctl restart finanz-pwa
+cd ~/finanz-pwa
+git pull
+docker compose up -d --build
+docker image prune -f        # alte Images aufräumen
 ```
 
 Datenbank-Migrationen laufen beim Start automatisch. Die App aktualisiert sich auf dem Handy beim
 nächsten Öffnen selbst.
 
-## 7. Entwicklungsnotizen abholen
+## 6. Entwicklungsnotizen abholen
 
 Auf dem Entwicklungsrechner `.env.local` anlegen (wird nicht eingecheckt):
 
@@ -109,10 +108,23 @@ cp .env.example .env.local
 npm run notes:pull
 ```
 
+## Konfiguration
+
+In `docker-compose.yml` über Umgebungsvariablen (z. B. in einer `.env`-Datei neben der
+Compose-Datei, wird nicht eingecheckt):
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `FINANZ_DATA` | `/var/lib/finanz-pwa` | Ordner für die SQLite-Datenbank auf dem Pi |
+| `FINANZ_PORT` | `3000` | Port auf `127.0.0.1` des Pi |
+
+Der Container selbst ist schreibgeschützt (`read_only`), läuft ohne Root-Rechte und ohne
+Linux-Capabilities; geschrieben wird nur in den Datenordner.
+
 ## Daten
 
-- Datenbank: `/var/lib/finanz-pwa/finanz.db` (SQLite, WAL-Modus). Bleibt bei Neustarts und
-  Updates erhalten.
+- Datenbank: `/var/lib/finanz-pwa/finanz.db` (SQLite, WAL-Modus). Bleibt bei Neustarts, Updates
+  und beim Neubau des Containers erhalten.
 - Eine Backup-Funktion gibt es bewusst nicht. Für eine eigene Sicherung: Export in der App unter
-  „Einstellungen & Export“, oder die Datenbankdatei z. B. mit
-  `sqlite3 /var/lib/finanz-pwa/finanz.db ".backup /pfad/zur/sicherung.db"` kopieren.
+  „Einstellungen & Export“, oder bei gestopptem Container (`docker compose stop`) die Dateien in
+  `/var/lib/finanz-pwa` kopieren.

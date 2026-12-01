@@ -43,7 +43,7 @@ Die Datenbank liegt im Betrieb außerhalb des Repos (`DATA_DIR`, Standard `/var/
 - Backend: Fastify + SQLite über `better-sqlite3`, Migrationen als SQL-Dateien
 - Frontend: Svelte 5 + Vite, PWA über `vite-plugin-pwa`
 - Tests: Vitest (Unit), Playwright (ein paar E2E-Flows)
-- Betrieb: ein Prozess als systemd-Dienst auf dem Pi, erreichbar nur über `tailscale serve`
+- Betrieb: ein Docker-Container auf dem Pi (`docker compose`), Port nur auf `127.0.0.1`, erreichbar nur über `tailscale serve`
 
 ## Befehle
 
@@ -60,9 +60,10 @@ npm run test:e2e   # Playwright (baut und startet eine frische Instanz auf :3101
 npm run lint       # ESLint + Typecheck (tsc, svelte-check)
 npm run format     # Prettier
 npm run notes:pull # Entwicklungsnotizen vom Pi holen (FINANZ_URL in .env.local)
+docker compose up -d --build   # Container bauen und starten (Betrieb auf dem Pi)
 ```
 
-Installation auf dem Pi: `deploy/README.md`. App-Icons neu rendern: `node scripts/render-icons.mjs`.
+Installation auf dem Pi (Docker): `deploy/README.md`. App-Icons neu rendern: `node scripts/render-icons.mjs`.
 
 ## Konventionen
 

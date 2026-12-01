@@ -19,6 +19,7 @@
 | PWA | `vite-plugin-pwa` | Manifest und minimaler Service Worker (nur für Installierbarkeit, kein Offline-Betrieb) |
 | Grafik | Handgeschriebenes SVG in Svelte-Komponenten | Keine Chart-Bibliothek nötig, volle Kontrolle über die Bargeld-Optik |
 | Tests | Vitest, Playwright | Standard im Vite-Umfeld |
+| Betrieb | Docker (ein Container, `docker compose`) | Reproduzierbar, einfache Updates, Pi-Host bleibt sauber |
 
 Bewusst **nicht**: kein Postgres, kein Redis, kein Next.js/SSR-Framework, kein ORM (bei 3–4 Tabellen reicht SQL), keine CSS-Frameworks mit großem Laufzeitanteil.
 
@@ -42,17 +43,20 @@ Bewusst **nicht**: kein Postgres, kein Redis, kein Next.js/SSR-Framework, kein O
 │  └─ public/icons/
 ├─ scripts/            pull-dev-notes.mjs (Notizen vom Pi → docs/DEV_NOTES.md)
 ├─ deploy/
-│  ├─ finanz-pwa.service        systemd-Unit
-│  └─ README.md                  Installation auf dem Pi inkl. tailscale serve
+│  └─ README.md                  Installation auf dem Pi (Docker) inkl. tailscale serve
+├─ Dockerfile            Multi-Stage-Build: Web + Server in einem Image
+├─ docker-compose.yml    Dienst auf dem Pi (Port nur 127.0.0.1, Datenordner als Volume)
 └─ package.json          npm workspaces: shared, server, web
 ```
 
 ## Laufzeit und Deployment
 
 - `npm run build` baut `web/` nach `web/dist` und den Server nach `server/dist`. Der Fastify-Server liefert API und statische Dateien unter einem Port aus (Standard `3000`).
-- Konfiguration über Umgebungsvariablen: `PORT`, `DATA_DIR` (Standard `/var/lib/finanz-pwa`), `TZ=Europe/Berlin`. Der Server lauscht nur auf `127.0.0.1`; nach außen geht es ausschließlich über `tailscale serve`.
-- systemd-Dienst mit `Restart=always`, eigenem Nutzer, `ReadWritePaths=$DATA_DIR`.
-- Bauen am besten auf dem Entwicklungsrechner; auf den Pi kommen nur `dist/` + `npm ci --omit=dev`. Alternativ Docker-Image für `linux/arm64` (optional).
+- **Betrieb in Docker (entschieden):** Ein Container (`Dockerfile`, Multi-Stage auf `node:22-bookworm-slim`) mit Server und gebauter Web-App, gestartet über `docker compose up -d --build` direkt auf dem Pi (linux/arm64). `restart: unless-stopped` sorgt für den automatischen Start nach einem Neustart.
+- Konfiguration über Umgebungsvariablen: `PORT`, `HOST` (Standard `127.0.0.1`, im Container `0.0.0.0`), `DATA_DIR` (Standard `/var/lib/finanz-pwa`, im Container `/data`), `TZ=Europe/Berlin`.
+- Der Container veröffentlicht den Port nur auf `127.0.0.1` des Pi; nach außen geht es ausschließlich über `tailscale serve` auf dem Host. Die Datenbank liegt als Bind-Mount in `/var/lib/finanz-pwa` auf dem Pi.
+- Container-Härtung: Nicht-Root-Nutzer, schreibgeschütztes Dateisystem, keine Capabilities, `no-new-privileges`, Speicherlimit.
+- Abhängigkeiten werden mit `npm ci --ignore-scripts` installiert: `better-sqlite3` bringt fertige Binaries für linux-x64/arm64 mit, es wird nichts kompiliert.
 
 ### HTTPS über Tailscale (entschieden)
 
@@ -72,5 +76,5 @@ Service Worker und „Zum Startbildschirm hinzufügen“ brauchen **HTTPS**. Lö
 ## Sicherheit
 
 - Kein Login, keine Sitzungen, keine Nutzerverwaltung (entschieden). Der Schutz ist allein Tailscale.
-- Daraus folgt: Server bindet nur an `127.0.0.1`, niemals Port-Forwarding oder `tailscale funnel`.
+- Daraus folgt: Der Dienst ist nur auf `127.0.0.1` des Pi erreichbar (Container-Port nur dort veröffentlicht), niemals Port-Forwarding oder `tailscale funnel`.
 - Keine Bankzugangsdaten (manuelle Erfassung).

@@ -1,0 +1,20 @@
+# Never put personal data or secrets into the image
+data/
+backups/
+exports/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.sqlite*
+.env
+.env.*
+docs/DEV_NOTES.md
+
+# Not needed for the build
+.git
+**/node_modules
+**/dist
+web/dev-dist
+test-results
+playwright-report
+coverage

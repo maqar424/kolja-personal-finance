@@ -19,11 +19,11 @@ Eine schlichte, selbst gehostete Budget-App für den Raspberry Pi. Jedes Budget 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technik-Stack und Betrieb auf dem Pi |
 | [docs/STARTPROMPT.md](docs/STARTPROMPT.md) | Prompt für die erste Claude-Code-Session |
 | [CLAUDE.md](CLAUDE.md) | Arbeitsregeln für Claude Code |
-| [deploy/README.md](deploy/README.md) | Installation auf dem Raspberry Pi inkl. HTTPS über Tailscale |
+| [deploy/README.md](deploy/README.md) | Installation auf dem Raspberry Pi mit Docker inkl. HTTPS über Tailscale |
 
 ## Stack
 
-Node.js 22 · TypeScript · Fastify · SQLite (`better-sqlite3`) · Svelte 5 + Vite · `vite-plugin-pwa`
+Node.js 22 · TypeScript · Fastify · SQLite (`better-sqlite3`) · Svelte 5 + Vite · `vite-plugin-pwa` · Docker
 
 ## Datenschutz
 

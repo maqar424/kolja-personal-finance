@@ -1,0 +1,29 @@
+# Finanz-PWA on the Raspberry Pi. Start/update: docker compose up -d --build
+services:
+  finanz:
+    build: .
+    image: finanz-pwa:latest
+    container_name: finanz-pwa
+    restart: unless-stopped
+    ports:
+      # Only on the host's loopback interface. Access from other devices goes
+      # exclusively through `tailscale serve` on the host (no login in the app!).
+      - '127.0.0.1:${FINANZ_PORT:-3000}:3000'
+    volumes:
+      # SQLite database, outside the repository. Must be writable for uid 1000.
+      - '${FINANZ_DATA:-/var/lib/finanz-pwa}:/data'
+    environment:
+      TZ: Europe/Berlin
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 300m
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '3'
