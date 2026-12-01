@@ -1,3 +1,160 @@
+<script lang="ts">
+  import { fade, fly } from 'svelte/transition';
+  import { motion } from './lib/motion';
+  import { route } from './lib/router.svelte';
+  import { connection, toast } from './lib/state.svelte';
+  import Overview from './pages/Overview.svelte';
+  import ExpenseForm from './pages/ExpenseForm.svelte';
+  import BudgetDetail from './pages/BudgetDetail.svelte';
+  import ManageBudgets from './pages/ManageBudgets.svelte';
+  import NotFound from './pages/NotFound.svelte';
+
+  let menuOpen = $state(false);
+
+  const menu = [
+    { href: '#/', label: 'Übersicht', icon: '👛' },
+    { href: '#/budgets', label: 'Budgets verwalten', icon: '🗂️' },
+  ];
+
+  const page = $derived(route.path[0] ?? '');
+  const id = $derived(Number(route.path[1]));
+
+  $effect(() => {
+    void route.path;
+    menuOpen = false;
+  });
+</script>
+
+<header class="topbar">
+  <a href="#/" class="brand" aria-label="Zur Übersicht">👛 <span>Finanzen</span></a>
+  <button
+    class="menu-btn"
+    aria-expanded={menuOpen}
+    aria-controls="main-menu"
+    onclick={() => (menuOpen = !menuOpen)}
+  >
+    <span aria-hidden="true">☰</span><span class="visually-hidden">Menü</span>
+  </button>
+</header>
+
+{#if menuOpen}
+  <button
+    class="backdrop"
+    aria-label="Menü schließen"
+    onclick={() => (menuOpen = false)}
+    transition:fade={{ duration: motion(150) }}
+  ></button>
+  <nav id="main-menu" class="menu" transition:fly={{ y: -8, duration: motion(180) }}>
+    {#each menu as item (item.href)}
+      <a href={item.href}><span aria-hidden="true">{item.icon}</span> {item.label}</a>
+    {/each}
+  </nav>
+{/if}
+
+{#if connection.offline}
+  <div class="offline" role="alert">📡 Pi nicht erreichbar – bitte Verbindung prüfen.</div>
+{/if}
+
 <main>
-  <h1>Finanzen</h1>
+  {#if page === ''}
+    <Overview />
+  {:else if page === 'neu'}
+    <ExpenseForm />
+  {:else if page === 'ausgabe' && id}
+    {#key id}<ExpenseForm expenseId={id} />{/key}
+  {:else if page === 'budget' && id}
+    {#key `${id}/${route.path[2] ?? ''}`}<BudgetDetail budgetId={id} period={route.path[2]} />{/key}
+  {:else if page === 'budgets'}
+    <ManageBudgets />
+  {:else}
+    <NotFound />
+  {/if}
 </main>
+
+{#if toast.text}
+  {#key toast.id}
+    <div class="toast" role="status" transition:fly={{ y: 20, duration: motion(200) }}>
+      {toast.text}
+    </div>
+  {/key}
+{/if}
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px 16px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .brand {
+    font-weight: 800;
+    font-size: 1.1rem;
+    text-decoration: none;
+  }
+  .menu-btn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    font-size: 1.4rem;
+  }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    border: 0;
+    background: rgb(0 0 0 / 20%);
+  }
+  .menu {
+    position: fixed;
+    z-index: 31;
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    right: max(12px, calc(50vw - 268px));
+    display: grid;
+    min-width: 240px;
+    padding: 8px;
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: 0 10px 40px rgb(0 0 0 / 18%);
+  }
+  .menu a {
+    padding: 12px 14px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .menu a:hover {
+    background: var(--bg);
+  }
+  .offline {
+    max-width: 560px;
+    margin: 0 auto 4px;
+    padding: 10px 16px;
+    background: var(--bad-bg);
+    color: var(--bad);
+    font-weight: 600;
+    text-align: center;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(100px + var(--safe-bottom));
+    z-index: 40;
+    transform: translateX(-50%);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #222;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+    white-space: nowrap;
+  }
+</style>

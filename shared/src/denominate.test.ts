@@ -58,6 +58,8 @@ describe('labels', () => {
   it('describes denominations', () => {
     expect(denominationLabel(50000)).toBe('500\u00a0€');
     expect(denominationLabel(50)).toBe('50\u00a0ct');
-    expect(describeDenominations(denominate(4250))).toBe('2 × 20\u00a0€, 1 × 2\u00a0€, 1 × 50\u00a0ct');
+    expect(describeDenominations(denominate(4250))).toBe(
+      '2 × 20\u00a0€, 1 × 2\u00a0€, 1 × 50\u00a0ct',
+    );
   });
 });

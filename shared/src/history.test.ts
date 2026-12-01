@@ -174,8 +174,12 @@ describe('averageHint', () => {
   it('only hints when the deviation exceeds 20 %', () => {
     expect(averageHint(34000, 30000)).toBeNull(); // 13 %
     expect(averageHint(36000, 30000)).toBeNull(); // exactly 20 %
-    expect(averageHint(36100, 30000)).toBe('Du gibst im Schnitt 361\u00a0€ aus, geplant sind 300\u00a0€.');
-    expect(averageHint(20000, 30000)).toBe('Du gibst im Schnitt 200\u00a0€ aus, geplant sind 300\u00a0€.');
+    expect(averageHint(36100, 30000)).toBe(
+      'Du gibst im Schnitt 361\u00a0€ aus, geplant sind 300\u00a0€.',
+    );
+    expect(averageHint(20000, 30000)).toBe(
+      'Du gibst im Schnitt 200\u00a0€ aus, geplant sind 300\u00a0€.',
+    );
     expect(averageHint(null, 30000)).toBeNull();
   });
 });
