@@ -21,7 +21,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "lint": "eslint . && npm run typecheck",
-    "typecheck": "tsc -p shared && tsc -p server && tsc -p scripts && npm run check -w web",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p scripts && tsc -p e2e && npm run check -w web",
     "format": "prettier --write .",
     "notes:pull": "node scripts/pull-dev-notes.mjs",
     "demo": "tsx scripts/demo-data.ts && DATA_DIR=../data/demo npm run dev"
