@@ -8,7 +8,7 @@ Eine schlichte, selbst gehostete Budget-App für den Raspberry Pi. Jedes Budget 
 - Notizfeld für Entwicklungswünsche, das in die nächste Claude-Code-Session einfließt
 - Kein Abo, kein Login, keine Cloud: läuft nur im eigenen Tailnet
 
-> **Status:** Spezifikation steht, die App ist noch nicht gebaut.
+> **Status:** MVP gebaut. Installation auf dem Pi: [deploy/README.md](deploy/README.md). Lokal ausprobieren: `npm install && npm run demo`, dann http://localhost:5173 öffnen.
 
 ## Dokumentation
 
@@ -19,6 +19,7 @@ Eine schlichte, selbst gehostete Budget-App für den Raspberry Pi. Jedes Budget 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technik-Stack und Betrieb auf dem Pi |
 | [docs/STARTPROMPT.md](docs/STARTPROMPT.md) | Prompt für die erste Claude-Code-Session |
 | [CLAUDE.md](CLAUDE.md) | Arbeitsregeln für Claude Code |
+| [deploy/README.md](deploy/README.md) | Installation auf dem Raspberry Pi inkl. HTTPS über Tailscale |
 
 ## Stack
 

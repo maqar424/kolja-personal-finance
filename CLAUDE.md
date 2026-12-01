@@ -47,18 +47,22 @@ Die Datenbank liegt im Betrieb außerhalb des Repos (`DATA_DIR`, Standard `/var/
 
 ## Befehle
 
-(Werden beim Aufsetzen ergänzt.)
+Node 22 ist auf dem Entwicklungsrechner per nvm installiert (`~/.nvm`).
 
 ```
 npm install
-npm run dev        # Frontend + Backend im Watch-Modus
-npm run build      # Produktions-Build nach dist/
-npm start          # Produktionsserver
-npm test           # Unit-Tests
-npm run test:e2e   # Playwright
-npm run lint
-npm run notes:pull # Entwicklungsnotizen vom Pi holen
+npm run dev        # Frontend (Vite, :5173) + Backend (:3000) im Watch-Modus, DB in ./data
+npm run demo       # wie dev, aber mit erfundenen Beispieldaten in ./data/demo (Historie, Analyse)
+npm run build      # Produktions-Build: web/dist + server/dist
+npm start          # Produktionsserver (DATA_DIR, PORT aus der Umgebung)
+npm test           # Unit- und API-Tests (Vitest)
+npm run test:e2e   # Playwright (baut und startet eine frische Instanz auf :3101)
+npm run lint       # ESLint + Typecheck (tsc, svelte-check)
+npm run format     # Prettier
+npm run notes:pull # Entwicklungsnotizen vom Pi holen (FINANZ_URL in .env.local)
 ```
+
+Installation auf dem Pi: `deploy/README.md`. App-Icons neu rendern: `node scripts/render-icons.mjs`.
 
 ## Konventionen
 
