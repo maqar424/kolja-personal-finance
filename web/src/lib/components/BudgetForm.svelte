@@ -28,7 +28,7 @@
     '#5d4037',
     '#455a64',
   ];
-  const ICONS = ['🛒', '🎉', '🏖️', '👕', '🍽️', '🚲', '🎁', '📚', '💊', '🏠', '🐾', '🎮'];
+  const ICONS = ['🛒', '🎉', '🏖️', '👕', '🍽️', '🚲', '🎁', '📚', '💊', '🏠', '🐾', '🎮', '💪'];
 
   // The form keeps its own copy of the budget values.
   // svelte-ignore state_referenced_locally
