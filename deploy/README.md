@@ -9,7 +9,7 @@ Für Raspberry Pi OS 64-bit (Bookworm) auf Pi 4/5. Platzhalter in spitzen Klamme
 
 ```
 Handy ──(Tailnet, HTTPS)──> tailscale serve (Pi-Host) ──> 127.0.0.1:3000 ──> Container finanz-pwa
-                                                                              └─ /var/lib/finanz-pwa (SQLite)
+                                                                              └─ Volume finanz-pwa-data (SQLite)
 ```
 
 ## 1. Einmalig: Pi vorbereiten
@@ -24,13 +24,8 @@ docker compose version             # Compose-Plugin ist dabei
 
 Docker startet beim Booten automatisch (`systemctl is-enabled docker` → `enabled`).
 
-Ordner für die Datenbank anlegen. Der Container läuft als Nutzer mit der ID 1000:
-
-```bash
-sudo mkdir -p /var/lib/finanz-pwa
-sudo chown 1000:1000 /var/lib/finanz-pwa
-sudo chmod 700 /var/lib/finanz-pwa
-```
+Einen Ordner für die Datenbank musst du nicht anlegen: Docker legt beim ersten Start das Volume
+`finanz-pwa-data` selbst an, mit den richtigen Rechten.
 
 Tailscale auf dem Pi (nicht im Container) installieren und anmelden, falls noch nicht geschehen:
 
@@ -126,7 +121,6 @@ Compose-Datei, wird nicht eingecheckt):
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `FINANZ_DATA` | `/var/lib/finanz-pwa` | Ordner für die SQLite-Datenbank auf dem Pi |
 | `FINANZ_PORT` | `3000` | Port auf `127.0.0.1` des Pi |
 
 Der Container selbst ist schreibgeschützt (`read_only`), läuft ohne Root-Rechte und ohne
@@ -147,8 +141,11 @@ Dienst `mem_limit: 300m` ergänzen.
 
 ## Daten
 
-- Datenbank: `/var/lib/finanz-pwa/finanz.db` (SQLite, WAL-Modus). Bleibt bei Neustarts, Updates
-  und beim Neubau des Containers erhalten.
+- Datenbank: `finanz.db` (SQLite, WAL-Modus) im Docker-Volume `finanz-pwa-data`. Bleibt bei
+  Neustarts, Updates und beim Neubau des Containers erhalten (auch bei `docker compose down`).
+  Gelöscht wird sie nur mit `docker compose down -v` oder `docker volume rm finanz-pwa-data`.
+- Wo das Volume auf dem Pi liegt: `docker volume inspect finanz-pwa-data` (Feld `Mountpoint`,
+  meist `/var/lib/docker/volumes/finanz-pwa-data/_data`, nur mit `sudo` lesbar).
 - Eine Backup-Funktion gibt es bewusst nicht. Für eine eigene Sicherung: Export in der App unter
-  „Einstellungen & Export“, oder bei gestopptem Container (`docker compose stop`) die Dateien in
-  `/var/lib/finanz-pwa` kopieren.
+  „Einstellungen & Export“, oder bei gestopptem Container (`docker compose stop`) die Datenbank
+  herauskopieren: `docker cp finanz-pwa:/data/finanz.db ./finanz.db`.

@@ -54,7 +54,7 @@ Bewusst **nicht**: kein Postgres, kein Redis, kein Next.js/SSR-Framework, kein O
 - `npm run build` baut `web/` nach `web/dist` und den Server nach `server/dist`. Der Fastify-Server liefert API und statische Dateien unter einem Port aus (Standard `3000`).
 - **Betrieb in Docker (entschieden):** Ein Container (`Dockerfile`, Multi-Stage auf `node:22-bookworm-slim`) mit Server und gebauter Web-App, gestartet über `docker compose up -d --build` direkt auf dem Pi (linux/arm64). `restart: unless-stopped` sorgt für den automatischen Start nach einem Neustart.
 - Konfiguration über Umgebungsvariablen: `PORT`, `HOST` (Standard `127.0.0.1`, im Container `0.0.0.0`), `DATA_DIR` (Standard `/var/lib/finanz-pwa`, im Container `/data`), `TZ=Europe/Berlin`.
-- Der Container veröffentlicht den Port nur auf `127.0.0.1` des Pi; nach außen geht es ausschließlich über `tailscale serve` auf dem Host. Die Datenbank liegt als Bind-Mount in `/var/lib/finanz-pwa` auf dem Pi.
+- Der Container veröffentlicht den Port nur auf `127.0.0.1` des Pi; nach außen geht es ausschließlich über `tailscale serve` auf dem Host. Die Datenbank liegt im benannten Docker-Volume `finanz-pwa-data` (Docker setzt die Rechte selbst, keine Vorbereitung auf dem Host nötig).
 - Container-Härtung: Nicht-Root-Nutzer, schreibgeschütztes Dateisystem, keine Capabilities, `no-new-privileges`, Speicherlimit.
 - Abhängigkeiten werden mit `npm ci --ignore-scripts` installiert: `better-sqlite3` bringt fertige Binaries für linux-x64/arm64 mit, es wird nichts kompiliert.
 

@@ -10,8 +10,9 @@ services:
       # exclusively through `tailscale serve` on the host (no login in the app!).
       - '127.0.0.1:${FINANZ_PORT:-3000}:3000'
     volumes:
-      # SQLite database, outside the repository. Must be writable for uid 1000.
-      - '${FINANZ_DATA:-/var/lib/finanz-pwa}:/data'
+      # SQLite database in a Docker-managed volume, outside the repository.
+      # Docker creates it on first start with the right owner (uid 1000).
+      - finanz-data:/data
     environment:
       TZ: Europe/Berlin
     read_only: true
@@ -26,3 +27,7 @@ services:
       options:
         max-size: 5m
         max-file: '3'
+
+volumes:
+  finanz-data:
+    name: finanz-pwa-data
