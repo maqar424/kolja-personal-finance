@@ -33,7 +33,9 @@
 </script>
 
 <header class="topbar">
-  <a href="#/" class="brand" aria-label="Zur Übersicht">👛 <span>Finanzen</span></a>
+  <a href="#/" class="brand" aria-label="Zur Übersicht">
+    <span class="dot" aria-hidden="true"></span>finanzen
+  </a>
   <button
     class="menu-btn"
     aria-expanded={menuOpen}
@@ -111,9 +113,20 @@
     backdrop-filter: blur(8px);
   }
   .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-weight: 800;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
     text-decoration: none;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
   }
   .menu-btn {
     width: 44px;
@@ -128,7 +141,7 @@
     inset: 0;
     z-index: 30;
     border: 0;
-    background: rgb(0 0 0 / 20%);
+    background: rgb(0 0 0 / 55%);
   }
   .menu {
     position: fixed;
@@ -140,7 +153,9 @@
     padding: 8px;
     border-radius: 16px;
     background: var(--card);
-    box-shadow: 0 10px 40px rgb(0 0 0 / 18%);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      0 16px 48px rgb(0 0 0 / 60%);
   }
   .menu a {
     padding: 12px 14px;
@@ -168,8 +183,8 @@
     transform: translateX(-50%);
     padding: 10px 18px;
     border-radius: 999px;
-    background: #222;
-    color: #fff;
+    background: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
     box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
     white-space: nowrap;

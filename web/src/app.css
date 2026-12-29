@@ -1,25 +1,26 @@
 :root {
-  --bg: #f5f1ea;
-  --card: #ffffff;
-  --text: #1f2421;
-  --muted: #6a6f6b;
-  --line: #e6e0d6;
-  --track: #e9e3d9;
-  --accent: #1f5f4a;
-  --accent-text: #ffffff;
-  --good: #2e7d32;
-  --good-bg: #e8f3e9;
-  --warn: #e0a000;
-  --warn-bg: #fdf4dc;
-  --bad: #c62828;
-  --bad-bg: #fdeceb;
-  --n1: #d84a3a;
-  --n2: #e0a000;
-  --n3: #2e7d32;
-  --radius: 18px;
-  --shadow: 0 1px 2px rgb(60 40 20 / 6%), 0 4px 16px rgb(60 40 20 / 7%);
+  /* Design 2 "Nacht": dark surfaces, lime accent, rounded tiles with rings. */
+  --bg: #0d0e12;
+  --card: #17191f;
+  --text: #f2f3f5;
+  --muted: #8d93a3;
+  --line: #262a33;
+  --track: #252932;
+  --accent: #c8f04a;
+  --accent-text: #11140a;
+  --good: #4ade80;
+  --good-bg: #14261b;
+  --warn: #fbbf24;
+  --warn-bg: #2a2412;
+  --bad: #fb7185;
+  --bad-bg: #2c1519;
+  --n1: #fb7185;
+  --n2: #fbbf24;
+  --n3: #4ade80;
+  --radius: 22px;
+  --shadow: inset 0 0 0 1px var(--line);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  color-scheme: light;
+  color-scheme: dark;
   font-family:
     system-ui,
     -apple-system,

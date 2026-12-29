@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { monthName, periodLabel } from '@finanz/shared';
+  import { monthName } from '@finanz/shared';
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
   import CategoryCard from '../lib/components/CategoryCard.svelte';
@@ -62,7 +62,17 @@
   {/if}
 
   {#if data}
-    <h1 class="month">{periodLabel('monthly', data.monthKey)}</h1>
+    <header class="hero">
+      <h1 class="month">
+        {monthName(data.monthKey)} <span class="year">{data.monthKey.slice(0, 4)}</span>
+      </h1>
+      {#if data.monthly[0]}
+        <span class="days">
+          noch {data.monthly[0].daysRemaining}
+          {data.monthly[0].daysRemaining === 1 ? 'Tag' : 'Tage'}
+        </span>
+      {/if}
+    </header>
 
     {#if readyMonth}
       <div class="card analysis-hint">
@@ -75,7 +85,7 @@
 
     {#if data.monthly.length}
       <h2 class="section-title">Monatlich</h2>
-      <div class="stack">
+      <div class="tiles">
         {#each data.monthly as c (c.id)}
           <div data-card-id={c.id}>
             <CategoryCard category={c} highlight={highlightId === c.id} />
@@ -86,7 +96,7 @@
 
     {#if data.yearly.length}
       <h2 class="section-title">Jährlich · {data.date.slice(0, 4)}</h2>
-      <div class="stack">
+      <div class="tiles">
         {#each data.yearly as c (c.id)}
           <div data-card-id={c.id}>
             <CategoryCard category={c} highlight={highlightId === c.id} />
@@ -107,10 +117,40 @@
 </div>
 
 <style>
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 12px 4px 0;
+  }
   .month {
-    margin: 8px 4px 0;
-    font-size: 1.6rem;
+    font-size: 2.4rem;
     font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .year {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .days {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--track);
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
   .analysis-hint {
     display: flex;
@@ -118,7 +158,8 @@
     justify-content: space-between;
     margin-top: 12px;
     padding: 4px 4px 4px 16px;
-    background: var(--good-bg);
+    background: color-mix(in srgb, var(--accent) 14%, var(--card));
+    color: var(--accent);
     box-shadow: none;
   }
   .analysis-hint a {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { formatEuro, monthName, type CategoryStatusDto } from '@finanz/shared';
-  import FillBar from './FillBar.svelte';
+  import FillRing from './FillRing.svelte';
 
   let { category, highlight = false }: { category: CategoryStatusDto; highlight?: boolean } =
     $props();
@@ -10,45 +10,47 @@
   );
 </script>
 
+<!-- Overview tile: ring for categories with a budget, plain total otherwise. -->
 <div
-  class="card category-card"
+  class="tile"
   class:highlight
   style:--category-color={category.color ?? 'var(--accent)'}
   data-testid="category-card"
   data-category={category.name}
 >
   <a class="main" href="#/kategorie/{category.id}">
-    <h3>
-      {#if category.icon}<span class="icon" aria-hidden="true">{category.icon}</span>{/if}
-      {category.name}
-      <span class="chev" aria-hidden="true">›</span>
-    </h3>
+    <span class="icon" aria-hidden="true">{category.icon ?? category.name.slice(0, 1)}</span>
+    <span class="name">{category.name}</span>
 
     {#if category.budgetCents !== null && category.remainingCents !== null}
-      <div class="numbers">
-        <div>
-          <div class="big amount" class:neg={category.remainingCents < 0} data-testid="remaining">
+      <span class="visual">
+        <FillRing
+          amountCents={category.budgetCents}
+          remainingCents={category.remainingCents}
+          targetCents={category.targetTodayCents ?? 0}
+        >
+          <span
+            class="value amount"
+            class:neg={category.remainingCents < 0}
+            data-testid="remaining"
+          >
             {formatEuro(category.remainingCents)}
-          </div>
-          <div class="muted sub">
-            {category.remainingCents < 0 ? 'überzogen' : 'übrig'} von
-            <span class="amount">{formatEuro(category.budgetCents)}</span>
-          </div>
-        </div>
-        <div class="target muted">
-          Soll heute:<br /><span class="amount">{formatEuro(category.targetTodayCents ?? 0)}</span>
-        </div>
-      </div>
-      <FillBar
-        amountCents={category.budgetCents}
-        remainingCents={category.remainingCents}
-        targetCents={category.targetTodayCents ?? 0}
-      />
+          </span>
+          <span class="label">{category.remainingCents < 0 ? 'überzogen' : 'übrig'}</span>
+        </FillRing>
+      </span>
+      <span class="foot">
+        <span>von <span class="amount">{formatEuro(category.budgetCents)}</span></span>
+        <span>Soll <span class="amount">{formatEuro(category.targetTodayCents ?? 0)}</span></span>
+      </span>
     {:else}
-      <div>
-        <div class="big amount" data-testid="spent">{formatEuro(category.spentCents)}</div>
-        <div class="muted sub">{when} ausgegeben</div>
-      </div>
+      <span class="visual">
+        <span class="disk">
+          <span class="value amount" data-testid="spent">{formatEuro(category.spentCents)}</span>
+          <span class="label">ausgegeben</span>
+        </span>
+      </span>
+      <span class="foot">ohne Budget · {when}</span>
     {/if}
   </a>
 
@@ -59,88 +61,116 @@
       aria-label="Ausgabe in {category.name} erfassen"
       data-testid="add-expense"
     >
-      <span aria-hidden="true">+</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </a>
   {/if}
 </div>
 
 <style>
-  .category-card {
+  .tile {
+    --tint: color-mix(in srgb, var(--category-color) 55%, #fff);
     position: relative;
-    padding: 0;
-    border-top: 4px solid var(--category-color);
-    transition: box-shadow 0.3s;
+    height: 100%;
+    border-radius: 26px;
+    background:
+      radial-gradient(
+        120% 70% at 50% 0%,
+        color-mix(in srgb, var(--category-color) 24%, transparent),
+        transparent 70%
+      ),
+      var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: box-shadow 0.4s;
   }
-  .category-card.highlight {
+  .tile.highlight {
     box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--category-color) 45%, transparent),
-      var(--shadow);
+      inset 0 0 0 2px var(--tint),
+      0 0 28px color-mix(in srgb, var(--category-color) 45%, transparent);
   }
   .main {
     display: grid;
+    align-content: space-between;
     gap: 10px;
-    padding: 14px 76px 16px 16px;
-    border-radius: var(--radius);
+    height: 100%;
+    padding: 16px 14px 14px;
     text-decoration: none;
   }
-  .main:active {
-    background: color-mix(in srgb, var(--category-color) 5%, transparent);
-  }
-  h3 {
-    font-size: 1.1rem;
-  }
   .icon {
-    margin-right: 4px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--category-color) 22%, var(--track));
+    font-size: 1.2rem;
   }
-  .chev {
-    margin-left: 2px;
-    color: var(--muted);
+  .name {
+    min-width: 0;
+    margin-top: -2px;
+    overflow: hidden;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .numbers {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
+  .visual {
+    display: block;
+    width: 80%;
+    margin: 0 auto;
   }
-  .big {
-    font-size: 1.8rem;
+  .disk {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--category-color) 18%, var(--track));
+  }
+  .value {
+    font-size: 1.05rem;
     font-weight: 800;
     letter-spacing: -0.02em;
-    line-height: 1.1;
   }
-  .sub {
-    font-size: 0.9rem;
+  .label {
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
-  .target {
-    font-size: 0.8rem;
-    text-align: right;
-  }
-  /* The fill bar spans the whole card width, under the "+" button. */
-  .main :global(.bar) {
-    margin-right: -60px;
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 8px;
+    color: var(--muted);
+    font-size: 0.78rem;
   }
   .add {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 10px;
+    right: 10px;
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: var(--category-color);
-    color: #fff;
-    font-size: 2rem;
-    font-weight: 300;
-    line-height: 1;
-    text-decoration: none;
-    box-shadow: 0 3px 10px color-mix(in srgb, var(--category-color) 40%, transparent);
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+  .add svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
   }
   .add:active {
-    transform: scale(0.94);
+    transform: scale(0.92);
   }
   @media (prefers-reduced-motion: reduce) {
-    .category-card {
+    .tile {
       transition: none;
     }
   }
