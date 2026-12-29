@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { NECESSITY_EMOJI, NECESSITY_LABELS, type NecessityShare } from '@finanz/shared';
+  import { NECESSITY_LABELS, type NecessityShare } from '@finanz/shared';
+  import NecessityIcon from './NecessityIcon.svelte';
 
   /** Stacked bar in three colours: share per necessity level. */
   let { shares, by }: { shares: NecessityShare[]; by: 'amount' | 'count' } = $props();
@@ -19,7 +20,12 @@
   {#each shares as s (s.level)}
     {#if value(s) > 0}
       <div class="seg level-{s.level}" style:flex-grow={value(s)}>
-        {#if value(s) >= 0.14}<span>{NECESSITY_EMOJI[s.level]} {pct(s)} %</span>{/if}
+        {#if value(s) >= 0.14}
+          <span class="label">
+            <NecessityIcon level={s.level} size={14} colored={false} />
+            {pct(s)} %
+          </span>
+        {/if}
       </div>
     {/if}
   {/each}
@@ -53,5 +59,10 @@
   }
   .level-3 {
     background: var(--n3);
+  }
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
 </style>

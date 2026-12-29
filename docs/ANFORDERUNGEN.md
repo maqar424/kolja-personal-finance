@@ -34,8 +34,8 @@ Eine schlichte, selbst gehostete Finanz-App, die auf dem eigenen Raspberry Pi l�
 | F8 | Automatischer Neustart jeder Periode (Monat bzw. Jahr) | Muss |
 | F9 | **Historie**: Ausgaben je Kategorie in vergangenen Monaten/Jahren; mit Budget zusätzlich Budget, Differenz, eingehalten ja/nein; Verlauf als einfache Grafik | Muss |
 | F12 | **Durchschnitt**: tatsächliche durchschnittliche Ausgaben pro Kategorie (z. B. über die letzten 3, 6 oder 12 Monate), im Vergleich zum Budget, falls vorhanden | Muss |
-| F13 | **Notwendigkeits-Bewertung**: Jede Ausgabe wird beim Erfassen bewertet: *überhaupt nicht notwendig*, *okay* oder *sehr notwendig*. Das soll schon beim Eintragen zum Nachdenken anregen. | Muss |
-| F14 | **Monatsanalyse**: Am Monatsende eine Auswertung, wie die Ausgaben waren: Budgets eingehalten?, Ausgaben je Kategorie, Anteil der Ausgaben je Notwendigkeitsstufe, größte „nicht notwendige“ Posten, Vergleich zum Vormonat, kurzes Fazit in Textform | Muss |
+| F13 | **Notwendigkeits-Bewertung**: Jede Ausgabe wird beim Erfassen bewertet: *Verzichtbar*, *Angemessen* oder *Notwendig*. Das soll schon beim Eintragen zum Nachdenken anregen. | Muss |
+| F14 | **Monatsanalyse**: Am Monatsende eine Auswertung, wie die Ausgaben waren: Budgets eingehalten?, Ausgaben je Kategorie, Anteil der Ausgaben je Notwendigkeitsstufe, größte verzichtbare Posten, Vergleich zum Vormonat, kurzes Fazit in Textform | Muss |
 | F15 | **Unterkategorien**: eine Ebene unter jeder Kategorie, optional; beim Erfassen schnell auswählbar und direkt neu anlegbar | Muss |
 | F10 | Datenexport als CSV/JSON (auch als einfache manuelle Sicherung) | Soll |
 | F11 | **Entwicklungsnotizen**: In der App gibt es ein Notizfeld für Änderungswünsche und Ideen zur App selbst. Die Notizen werden nur gespeichert, die App ändert sich dadurch nicht. Zu Beginn jeder neuen Claude-Code-Session werden alle offenen Notizen als Kontext eingelesen. | Muss |
@@ -91,5 +91,5 @@ Eine schlichte, selbst gehostete Finanz-App, die auf dem eigenen Raspberry Pi l�
 | O13 | Wie kommen die Entwicklungsnotizen zu Claude Code? | `npm run notes:pull` holt sie per HTTP über Tailscale nach `docs/DEV_NOTES.md` (kein Token nötig, da keine Anmeldung). |
 | O14 | Wer markiert Notizen als erledigt? | Kolja in der App; Claude Code nennt nur, was erledigt ist. |
 | O15 | Notwendigkeit Pflicht? | Ja, ohne Vorauswahl. |
-| O16 | Anzahl Stufen | 3: überhaupt nicht notwendig / okay / sehr notwendig. |
+| O16 | Anzahl Stufen | 3: Verzichtbar / Angemessen / Notwendig (bis 29.12.2026: „überhaupt nicht notwendig / okay / sehr notwendig“). |
 | O18 | Wann erscheint die Monatsanalyse? | Hinweis ab dem 1. des Folgemonats, Zwischenstand jederzeit. |

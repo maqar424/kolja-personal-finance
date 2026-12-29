@@ -1,6 +1,5 @@
 <script lang="ts">
   import {
-    NECESSITY_EMOJI,
     NECESSITY_LABELS,
     berlinDate,
     formatDate,
@@ -16,6 +15,7 @@
   import { markAnalysisSeen } from '../lib/analysis-seen';
   import DiffBadge from '../lib/components/DiffBadge.svelte';
   import NecessityBar from '../lib/components/NecessityBar.svelte';
+  import NecessityIcon from '../lib/components/NecessityIcon.svelte';
 
   let { month }: { month: string } = $props();
 
@@ -130,9 +130,10 @@
             {#each data.necessity as s (s.level)}
               <tr>
                 <td>
-                  <span class="dot level-{s.level}"></span>
-                  {NECESSITY_EMOJI[s.level]}
-                  {NECESSITY_LABELS[s.level]}
+                  <span class="level">
+                    <NecessityIcon level={s.level} size={18} />
+                    {NECESSITY_LABELS[s.level]}
+                  </span>
                 </td>
                 <td class="amount">{formatEuro(s.amountCents)}</td>
                 <td class="muted">{s.count}×</td>
@@ -143,9 +144,9 @@
       {/if}
     </div>
 
-    <!-- 3. Top "nicht notwendig" -->
+    <!-- 3. Largest "Verzichtbar" items -->
     {#if data.topUnnecessary.length}
-      <h2 class="section-title">Größte „überhaupt nicht notwendig“-Posten</h2>
+      <h2 class="section-title">Größte verzichtbare Posten</h2>
       <ol class="card list top">
         {#each data.topUnnecessary as t (t.id)}
           <li class="row">
@@ -178,7 +179,7 @@
           </span>
         </div>
         <div class="row">
-          <span>Anteil „nicht notwendig“</span>
+          <span>Anteil verzichtbar</span>
           <span class="amount">
             {c.unnecessaryPercent} %
             <small class:neg={c.unnecessaryDiffPoints > 0} class:pos={c.unnecessaryDiffPoints < 0}>
@@ -307,19 +308,9 @@
     text-align: right;
     padding-left: 10px;
   }
-  .dot {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-  }
-  .dot.level-1 {
-    background: var(--n1);
-  }
-  .dot.level-2 {
-    background: var(--n2);
-  }
-  .dot.level-3 {
-    background: var(--n3);
+  .level {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
 </style>

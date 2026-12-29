@@ -522,7 +522,7 @@ describe('export', () => {
     );
     expect(csv.raw).toBe(
       '\uFEFFDatum;Kategorie;Unterkategorie;Periode;Betrag (EUR);Notwendigkeit;Notiz\r\n' +
-        '2026-11-20;Haushalt;Lebensmittel;monatlich;112,60;okay;"Einkauf; groß ""Wocheneinkauf"""\r\n',
+        '2026-11-20;Haushalt;Lebensmittel;monatlich;112,60;Angemessen;"Einkauf; groß ""Wocheneinkauf"""\r\n',
     );
     const json = await t.req<{ categories: CategoryDto[]; expenses: ExpenseDto[] }>(
       'GET',

@@ -1,6 +1,5 @@
 <script lang="ts">
   import {
-    NECESSITY_EMOJI,
     NECESSITY_LABELS,
     formatEuro,
     periodLabel,
@@ -9,6 +8,7 @@
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
   import FillBar from '../lib/components/FillBar.svelte';
+  import NecessityIcon from '../lib/components/NecessityIcon.svelte';
 
   let { categoryId, period }: { categoryId: number; period?: string } = $props();
 
@@ -137,7 +137,7 @@
                 {#if sub}<small class="tag">{sub}</small>{/if}
               </span>
               <span class="nec" title={NECESSITY_LABELS[e.necessity]}>
-                <span aria-hidden="true">{NECESSITY_EMOJI[e.necessity]}</span>
+                <NecessityIcon level={e.necessity} size={18} />
                 <span class="visually-hidden">{NECESSITY_LABELS[e.necessity]}</span>
               </span>
               <span class="amount">{formatEuro(e.amountCents)}</span>
@@ -213,6 +213,9 @@
   }
   .expenses li + li {
     border-top: 1px solid var(--line);
+  }
+  .nec {
+    display: grid;
   }
   .expenses a {
     display: grid;

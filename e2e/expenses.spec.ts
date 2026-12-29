@@ -43,7 +43,7 @@ test('criterion 2: Haushalt 300 €, expense 112,60 € via the card "+" leaves 
   await expect(page.getByRole('alert')).toContainText('wie notwendig');
   await expect(page).toHaveURL(/#\/neu/);
 
-  await page.getByRole('radio', { name: /okay/ }).click();
+  await page.getByRole('radio', { name: /^Angemessen/ }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
 
   // Back on the overview: number and fill bar show 187,40 €
@@ -110,7 +110,7 @@ test('a category without budget tracks spending; subcategories can be added whil
     'aria-pressed',
     'true',
   );
-  await page.getByRole('radio', { name: /sehr notwendig/ }).click();
+  await page.getByRole('radio', { name: /^Notwendig/ }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
 
   await expect(page).toHaveURL(/#\/$/);
@@ -134,7 +134,7 @@ test('the category can be changed in the expense form', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Lebensmittel' })).toHaveCount(0);
 
   await typeAmount(page, '15000');
-  await page.getByRole('radio', { name: /okay/ }).click();
+  await page.getByRole('radio', { name: /^Angemessen/ }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(card(page, 'Urlaub').getByTestId('remaining')).toHaveText(/450,00\s€/);
 });

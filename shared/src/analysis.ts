@@ -6,15 +6,16 @@ export type Necessity = 1 | 2 | 3;
 export const NECESSITY_LEVELS: readonly Necessity[] = [1, 2, 3];
 
 export const NECESSITY_LABELS: Record<Necessity, string> = {
-  1: 'überhaupt nicht notwendig',
-  2: 'okay',
-  3: 'sehr notwendig',
+  1: 'Verzichtbar',
+  2: 'Angemessen',
+  3: 'Notwendig',
 };
 
-export const NECESSITY_EMOJI: Record<Necessity, string> = {
-  1: '🙈',
-  2: '👌',
-  3: '✅',
+/** Short explanation under each label in the expense form. */
+export const NECESSITY_HINTS: Record<Necessity, string> = {
+  1: 'hätte nicht sein müssen',
+  2: 'im vernünftigen Rahmen',
+  3: 'musste sein',
 };
 
 // --- Thresholds for the monthly grade ("Ampel"), easy to adjust ---------------
@@ -317,8 +318,8 @@ function buildSummary(input: {
   }
   let necessitySentence =
     unnecessaryPercent === 0
-      ? 'Keine deiner Ausgaben war „überhaupt nicht notwendig“'
-      : `${unnecessaryPercent} % deiner Ausgaben ${interim ? 'sind bisher' : 'waren'} nicht notwendig`;
+      ? 'Keine deiner Ausgaben war verzichtbar'
+      : `${unnecessaryPercent} % deiner Ausgaben ${interim ? 'sind bisher' : 'waren'} verzichtbar`;
   if (comparison) {
     const d = comparison.unnecessaryDiffPoints;
     if (d === 0) necessitySentence += `, genauso viel wie im ${prevName}`;

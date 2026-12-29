@@ -5,7 +5,7 @@ Eine schlichte, selbst gehostete Finanz-App für den Raspberry Pi. Ausgaben land
 - Monatliche und jährliche Kategorien (z. B. Haushalt, Anschaffungen, Urlaub), frei anlegbar, Budget optional
 - Unterkategorien (z. B. Drogerie, Lebensmittel), beim Erfassen schnell auswählbar
 - Erfassen direkt von der Übersicht: jede Kategorie hat ihr eigenes „+“
-- Ausgaben mit Bewertung „überhaupt nicht notwendig / okay / sehr notwendig“
+- Ausgaben mit Bewertung „Verzichtbar / Angemessen / Notwendig“
 - Historie, Durchschnitt und Monatsanalyse
 - Notizfeld für Entwicklungswünsche, das in die nächste Claude-Code-Session einfließt
 - Kein Abo, kein Login, keine Cloud: läuft nur im eigenen Tailnet

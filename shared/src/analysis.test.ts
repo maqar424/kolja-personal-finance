@@ -142,7 +142,7 @@ describe('analyzeMonth (criterion 10)', () => {
   it('writes a short, rule-based summary', () => {
     expect(result.summary).toEqual([
       'Ein Budget überzogen: Vergnügen (−10,00\u00a0€).',
-      '24 % deiner Ausgaben waren nicht notwendig, 7 Punkte mehr als im Oktober.',
+      '24 % deiner Ausgaben waren verzichtbar, 7 Punkte mehr als im Oktober.',
       'Insgesamt 400,00\u00a0€ ausgegeben, 100,00\u00a0€ mehr als im Oktober.',
     ]);
   });
@@ -172,7 +172,7 @@ describe('analyzeMonth summaries and grades', () => {
     expect(r.grade).toBe('green');
     expect(r.summary).toEqual([
       'Alle Budgets eingehalten.',
-      '9 % deiner Ausgaben waren nicht notwendig, 16 Punkte weniger als im Oktober.',
+      '9 % deiner Ausgaben waren verzichtbar, 16 Punkte weniger als im Oktober.',
       'Insgesamt 110,00\u00a0€ ausgegeben, 290,00\u00a0€ weniger als im Oktober.',
     ]);
   });
@@ -187,7 +187,7 @@ describe('analyzeMonth summaries and grades', () => {
     expect(r.grade).toBe('red');
     expect(r.summary).toEqual([
       '2 Budgets überzogen: Haushalt und Vergnügen.',
-      'Keine deiner Ausgaben war „überhaupt nicht notwendig“.',
+      'Keine deiner Ausgaben war verzichtbar.',
       'Insgesamt 340,00\u00a0€ ausgegeben.',
     ]);
     expect(r.comparison).toBeNull();
@@ -225,7 +225,7 @@ describe('analyzeMonth summaries and grades', () => {
     expect(r.interim).toBe(true);
     expect(r.summary).toEqual([
       'Bisher sind alle Budgets im Rahmen.',
-      'Keine deiner Ausgaben war „überhaupt nicht notwendig“, genauso viel wie im November.',
+      'Keine deiner Ausgaben war verzichtbar, genauso viel wie im November.',
       'Insgesamt bisher 10,00\u00a0€ ausgegeben, genau so viel wie im November.',
     ]);
   });
@@ -261,7 +261,7 @@ describe('analyzeMonth summaries and grades', () => {
     ]);
     // No budgets: the summary skips the budget sentence, the grade only looks at necessity
     expect(r.summary).toEqual([
-      '69 % deiner Ausgaben waren nicht notwendig.',
+      '69 % deiner Ausgaben waren verzichtbar.',
       'Insgesamt 130,00\u00a0€ ausgegeben.',
     ]);
     expect(r.grade).toBe('red');
@@ -282,7 +282,7 @@ describe('analyzeMonth summaries and grades', () => {
       opts,
     );
     expect(r.summary[1]).toBe(
-      '10 % deiner Ausgaben waren nicht notwendig, 1 Punkt mehr als im Oktober.',
+      '10 % deiner Ausgaben waren verzichtbar, 1 Punkt mehr als im Oktober.',
     );
   });
 });

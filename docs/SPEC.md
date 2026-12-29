@@ -46,7 +46,7 @@ expense
   subcategory_id INTEGER FK NULL         -- muss zur Kategorie gehören (zusammengesetzter Fremdschlüssel)
   amount_cents   INTEGER NOT NULL CHECK (amount_cents > 0)
   date           TEXT NOT NULL           -- 'YYYY-MM-DD'
-  necessity      INTEGER NOT NULL CHECK (necessity IN (1,2,3))  -- 1 überhaupt nicht notwendig, 2 okay, 3 sehr notwendig
+  necessity      INTEGER NOT NULL CHECK (necessity IN (1,2,3))  -- 1 Verzichtbar, 2 Angemessen, 3 Notwendig
   note           TEXT
   created_at     TEXT NOT NULL
   updated_at     TEXT NOT NULL
@@ -84,7 +84,7 @@ Es gibt keinen Rollover: Jede Periode startet mit dem vollen Budget, Reste verfa
 - Geöffnet über das „+“ einer Kategorie: Die Kategorie steht fest oben, mit kleinem „ändern“, das die Kategorie-Auswahl öffnet (falls man das falsche „+“ getroffen hat). Ohne Kategorie im Link erscheint direkt die Auswahl.
 - Ziffernblock-Eingabe für den Betrag (Eingabe in Cent, rechtsbündig wie beim Kartenterminal).
 - Darunter die **Unterkategorien** der Kategorie als Chips, optional, ohne Vorauswahl (erneutes Tippen hebt die Auswahl auf). Ein Chip „+ neu“ legt direkt eine neue Unterkategorie an und wählt sie aus.
-- **Notwendigkeit** als drei große Knöpfe: „überhaupt nicht notwendig“, „okay“, „sehr notwendig“ (🙈 / 👌 / ✅). Keine Vorauswahl, Pflichtfeld. Bewusst gut sichtbar, damit man kurz innehält.
+- **Notwendigkeit** als drei große Knöpfe: „Verzichtbar“ (hätte nicht sein müssen), „Angemessen“ (im vernünftigen Rahmen), „Notwendig“ (musste sein). Jede Stufe hat ein eigenes Icon: ein dreiteiliger Ring, bei dem so viele Segmente gefüllt sind, wie die Stufe hoch ist (keine Emojis). Keine Vorauswahl, Pflichtfeld. Bewusst gut sichtbar, damit man kurz innehält.
 - Datum (Standard heute), Notiz optional.
 - Speichern → zurück zur Übersicht; die betroffene Karte wird kurz hervorgehoben.
 - Wird eine Ausgabe in eine andere Kategorie verschoben, entfällt ihre Unterkategorie.
@@ -118,10 +118,10 @@ Erreichbar aus der Historie für jeden abgeschlossenen Monat; der laufende Monat
 Inhalt:
 1. **Kategorien**: je monatlicher Kategorie mit Budget eingehalten oder überzogen, mit Betrag; alle anderen Kategorien (jährliche und solche ohne Budget) nur mit ihren Ausgaben im Monat.
 2. **Notwendigkeit**: Anteil der Ausgaben (nach Betrag und nach Anzahl) je Stufe, als gestapelter Balken in drei Farben.
-3. **Größte „überhaupt nicht notwendig“-Posten** (Top 5, mit Datum, Kategorie, Unterkategorie, Notiz).
-4. **Vergleich zum Vormonat**: Gesamtausgaben und Anteil „nicht notwendig“ (± Prozentpunkte).
-5. **Fazit**: 2–3 Sätze, regelbasiert aus festen Textbausteinen, z. B. „Alle Budgets eingehalten. 18 % deiner Ausgaben waren nicht notwendig, 6 Punkte weniger als im Oktober.“ Freundlich und nüchtern, nicht belehrend. Ohne monatliche Budgets entfällt der Budget-Satz.
-6. Optional eine **Note/Ampel** für den Monat aus: Budgets eingehalten und Anteil „nicht notwendig“ (Grenzen in `shared/analysis.ts` als Konstanten, leicht anpassbar).
+3. **Größte verzichtbare Posten** (Top 5, mit Datum, Kategorie, Unterkategorie, Notiz).
+4. **Vergleich zum Vormonat**: Gesamtausgaben und Anteil „Verzichtbar“ (± Prozentpunkte).
+5. **Fazit**: 2–3 Sätze, regelbasiert aus festen Textbausteinen, z. B. „Alle Budgets eingehalten. 18 % deiner Ausgaben waren verzichtbar, 6 Punkte weniger als im Oktober.“ Freundlich und nüchtern, nicht belehrend. Ohne monatliche Budgets entfällt der Budget-Satz.
+6. Optional eine **Note/Ampel** für den Monat aus: Budgets eingehalten und Anteil „Verzichtbar“ (Grenzen in `shared/analysis.ts` als Konstanten, leicht anpassbar).
 
 Die Berechnung ist eine reine Funktion `analyzeMonth(expenses, categories, prevMonth)` in `shared/`.
 
@@ -226,5 +226,5 @@ Gleiche Nummerierung wie in `ANFORDERUNGEN.md`. Stand 29.12.2026.
 | O13 | Wie kommen die Entwicklungsnotizen zu Claude Code? | `npm run notes:pull` holt sie per HTTP über Tailscale nach `docs/DEV_NOTES.md` (kein Token nötig, da keine Anmeldung). |
 | O14 | Wer markiert Notizen als erledigt? | Kolja in der App; Claude Code nennt nur, was erledigt ist. |
 | O15 | Notwendigkeit Pflicht? | Ja, ohne Vorauswahl. |
-| O16 | Anzahl Stufen | 3: überhaupt nicht notwendig / okay / sehr notwendig. |
+| O16 | Anzahl Stufen | 3: Verzichtbar / Angemessen / Notwendig (bis 29.12.2026: „überhaupt nicht notwendig / okay / sehr notwendig“). |
 | O18 | Wann erscheint die Monatsanalyse? | Hinweis ab dem 1. des Folgemonats, Zwischenstand jederzeit. |
