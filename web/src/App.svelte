@@ -33,14 +33,17 @@
 </script>
 
 <header class="topbar">
-  <a href="#/" class="brand" aria-label="Zur Übersicht">👛 <span>Finanzen</span></a>
+  <a href="#/" class="brand" aria-label="Zur Übersicht">
+    <span class="logo" aria-hidden="true">€</span> <span>Finanzen</span>
+  </a>
   <button
     class="menu-btn"
     aria-expanded={menuOpen}
     aria-controls="main-menu"
     onclick={() => (menuOpen = !menuOpen)}
   >
-    <span aria-hidden="true">☰</span><span class="visually-hidden">Menü</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+    <span class="visually-hidden">Menü</span>
   </button>
 </header>
 
@@ -53,7 +56,10 @@
   ></button>
   <nav id="main-menu" class="menu" transition:fly={{ y: -8, duration: motion(180) }}>
     {#each menu as item (item.href)}
-      <a href={item.href}><span aria-hidden="true">{item.icon}</span> {item.label}</a>
+      <a href={item.href} class:active={item.href === `#/${page}`}>
+        <span class="menu-icon" aria-hidden="true">{item.icon}</span>
+        {item.label}
+      </a>
     {/each}
   </nav>
 {/if}
@@ -111,17 +117,41 @@
     backdrop-filter: blur(8px);
   }
   .brand {
-    font-weight: 800;
-    font-size: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 1rem;
     text-decoration: none;
   }
+  .logo {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
   .menu-btn {
-    width: 44px;
-    height: 44px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
     border: 0;
-    border-radius: 12px;
-    background: transparent;
-    font-size: 1.4rem;
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+  .menu-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
   }
   .backdrop {
     position: fixed;
@@ -136,19 +166,33 @@
     top: calc(env(safe-area-inset-top, 0px) + 56px);
     right: max(12px, calc(50vw - 268px));
     display: grid;
-    min-width: 240px;
-    padding: 8px;
-    border-radius: 16px;
+    min-width: 250px;
+    padding: 6px;
+    border-radius: 18px;
     background: var(--card);
-    box-shadow: 0 10px 40px rgb(0 0 0 / 18%);
+    box-shadow:
+      0 0 0 1px rgb(16 24 40 / 6%),
+      0 16px 40px rgb(16 24 40 / 14%);
   }
   .menu a {
-    padding: 12px 14px;
-    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 12px;
     text-decoration: none;
-    font-weight: 600;
+    font-weight: 500;
   }
-  .menu a:hover {
+  .menu a:hover,
+  .menu a.active {
+    background: var(--track);
+  }
+  .menu-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
     background: var(--bg);
   }
   .offline {
@@ -168,9 +212,9 @@
     transform: translateX(-50%);
     padding: 10px 18px;
     border-radius: 999px;
-    background: #222;
+    background: var(--text);
     color: #fff;
-    font-weight: 600;
+    font-weight: 500;
     box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
     white-space: nowrap;
   }

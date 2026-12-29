@@ -62,7 +62,10 @@
   {/if}
 
   {#if data}
-    <h1 class="month">{periodLabel('monthly', data.monthKey)}</h1>
+    <header class="hero">
+      <span class="eyebrow">Übersicht</span>
+      <h1 class="month">{periodLabel('monthly', data.monthKey)}</h1>
+    </header>
 
     {#if readyMonth}
       <div class="card analysis-hint">
@@ -75,7 +78,7 @@
 
     {#if data.monthly.length}
       <h2 class="section-title">Monatlich</h2>
-      <div class="stack">
+      <div class="group">
         {#each data.monthly as c (c.id)}
           <div data-card-id={c.id}>
             <CategoryCard category={c} highlight={highlightId === c.id} />
@@ -86,7 +89,7 @@
 
     {#if data.yearly.length}
       <h2 class="section-title">Jährlich · {data.date.slice(0, 4)}</h2>
-      <div class="stack">
+      <div class="group">
         {#each data.yearly as c (c.id)}
           <div data-card-id={c.id}>
             <CategoryCard category={c} highlight={highlightId === c.id} />
@@ -107,18 +110,29 @@
 </div>
 
 <style>
+  .hero {
+    display: grid;
+    gap: 2px;
+    margin: 10px 6px 0;
+  }
+  .eyebrow {
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
   .month {
-    margin: 8px 4px 0;
-    font-size: 1.6rem;
-    font-weight: 800;
+    font-size: 2.1rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
   }
   .analysis-hint {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 12px;
+    margin-top: 16px;
     padding: 4px 4px 4px 16px;
-    background: var(--good-bg);
+    background: color-mix(in srgb, var(--accent) 9%, var(--card));
+    color: var(--accent);
     box-shadow: none;
   }
   .analysis-hint a {

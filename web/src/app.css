@@ -1,23 +1,24 @@
 :root {
-  --bg: #f5f1ea;
+  /* Design 1 "Klar": cool neutral greys, one indigo accent, hairlines instead of shadows. */
+  --bg: #f2f3f7;
   --card: #ffffff;
-  --text: #1f2421;
-  --muted: #6a6f6b;
-  --line: #e6e0d6;
-  --track: #e9e3d9;
-  --accent: #1f5f4a;
+  --text: #101828;
+  --muted: #667085;
+  --line: #e4e7ec;
+  --track: #eceef3;
+  --accent: #4f46e5;
   --accent-text: #ffffff;
-  --good: #2e7d32;
-  --good-bg: #e8f3e9;
-  --warn: #e0a000;
-  --warn-bg: #fdf4dc;
-  --bad: #c62828;
-  --bad-bg: #fdeceb;
-  --n1: #d84a3a;
-  --n2: #e0a000;
-  --n3: #2e7d32;
+  --good: #12a150;
+  --good-bg: #e9f8ef;
+  --warn: #dc8a00;
+  --warn-bg: #fff6e0;
+  --bad: #e03131;
+  --bad-bg: #fdecec;
+  --n1: #f0524f;
+  --n2: #f5a524;
+  --n3: #22b860;
   --radius: 18px;
-  --shadow: 0 1px 2px rgb(60 40 20 / 6%), 0 4px 16px rgb(60 40 20 / 7%);
+  --shadow: 0 0 0 1px rgb(16 24 40 / 6%), 0 1px 2px rgb(16 24 40 / 5%);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
   font-family:
@@ -25,9 +26,11 @@
     -apple-system,
     'Segoe UI',
     Roboto,
+    'Helvetica Neue',
     sans-serif;
   font-size: 16px;
   line-height: 1.4;
+  letter-spacing: -0.006em;
   color: var(--text);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
@@ -78,11 +81,10 @@ h3 {
 }
 
 .section-title {
-  margin: 22px 4px 10px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin: 28px 6px 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
 }
 
@@ -116,19 +118,18 @@ h3 {
   justify-content: center;
   gap: 6px;
   min-height: 48px;
-  padding: 0 18px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--accent);
   color: var(--accent-text);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .btn.secondary {
-  background: var(--card);
+  background: var(--track);
   color: var(--text);
-  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
 .btn.danger {
@@ -137,10 +138,10 @@ h3 {
 }
 
 .btn.small {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 0.9rem;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.88rem;
 }
 
 .btn:disabled {
@@ -155,8 +156,8 @@ h3 {
 }
 
 .field > span {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -164,19 +165,21 @@ h3 {
   width: 100%;
   min-height: 48px;
   padding: 10px 14px;
-  border: 1.5px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 12px;
-  background: var(--card);
+  background: var(--track);
 }
 
 .input:focus {
   border-color: var(--accent);
+  background: var(--card);
   outline: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 .error {
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--bad-bg);
   color: var(--bad);
   font-weight: 600;
@@ -199,4 +202,16 @@ h3 {
 .amount {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Grouped list (Übersicht, Verwaltung): rows share one card, separated by hairlines. */
+.group {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.group > * + * {
+  border-top: 1px solid var(--line);
 }

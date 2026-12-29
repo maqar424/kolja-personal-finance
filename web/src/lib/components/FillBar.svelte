@@ -37,14 +37,14 @@
 <style>
   .bar {
     position: relative;
-    height: 10px;
-    border-radius: 5px;
+    height: 6px;
+    border-radius: 3px;
     background: var(--track);
     overflow: visible;
   }
   .fill {
     height: 100%;
-    border-radius: 5px;
+    border-radius: 3px;
     background: var(--good);
     transition:
       width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -59,13 +59,13 @@
   }
   .target {
     position: absolute;
-    top: -4px;
-    bottom: -4px;
-    width: 3px;
-    margin-left: -1.5px;
-    border-radius: 2px;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
     background: var(--text);
-    opacity: 0.75;
+    opacity: 0.55;
     transition: left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   @media (prefers-reduced-motion: reduce) {
