@@ -1,12 +1,15 @@
 // Zod schemas shared by client and server, plus the API response types.
 import { z } from 'zod';
 import type { MonthAnalysis, Necessity } from './analysis';
+import { duplicateName, type SubcategoryTotal } from './category';
 import type { PeriodSummary } from './history';
 import type { Cents } from './money';
 import { isValidDate, type PeriodInfo, type PeriodType } from './periods';
 
 /** Upper limit for a single amount: 1 000 000 €. */
 export const MAX_AMOUNT_CENTS = 100_000_000;
+/** Upper limit for subcategories per category, to keep the expense form usable. */
+export const MAX_SUBCATEGORIES = 30;
 
 const name = z
   .string()
@@ -24,6 +27,20 @@ const color = z
 const icon = z.string().trim().max(16).nullable();
 const date = z.string().refine(isValidDate, { error: 'Ungültiges Datum.' });
 const note = z.string().trim().max(500, { error: 'Die Notiz ist zu lang.' }).nullable();
+const id = z.int().positive();
+
+/** Subcategory list of a category form, in display order, without duplicate names. */
+function subcategoryList<T extends z.ZodType<{ name: string }>>(item: T) {
+  return z
+    .array(item)
+    .max(MAX_SUBCATEGORIES, {
+      error: `Höchstens ${MAX_SUBCATEGORIES} Unterkategorien pro Kategorie.`,
+    })
+    .superRefine((list, ctx) => {
+      const dup = duplicateName(list.map((s) => s.name));
+      if (dup) ctx.addIssue({ code: 'custom', message: `„${dup}“ steht doppelt in der Liste.` });
+    });
+}
 
 export const periodTypeSchema = z.enum(['monthly', 'yearly']);
 
@@ -32,27 +49,39 @@ export const necessitySchema = z.union([z.literal(1), z.literal(2), z.literal(3)
   error: 'Bitte angeben, wie notwendig die Ausgabe war.',
 });
 
-export const budgetCreateSchema = z.strictObject({
+export const subcategoryCreateSchema = z.strictObject({ name });
+
+export const categoryCreateSchema = z.strictObject({
   name,
   period: periodTypeSchema,
-  amountCents,
+  /** null (or missing) = no budget, the category only tracks spending. */
+  budgetCents: amountCents.nullable().optional(),
   color: color.optional(),
   icon: icon.optional(),
+  subcategories: subcategoryList(subcategoryCreateSchema).optional(),
 });
 
 /** The period is fixed after creation, so it is not part of the update schema. */
-export const budgetUpdateSchema = z.strictObject({
+export const categoryUpdateSchema = z.strictObject({
   name: name.optional(),
-  amountCents: amountCents.optional(),
+  /** New budget from the current period on; null removes the budget. */
+  budgetCents: amountCents.nullable().optional(),
   color: color.optional(),
   icon: icon.optional(),
   sortOrder: z.int().min(0).optional(),
-  /** `false` restores an archived budget. Archiving is done via DELETE. */
+  /** `false` restores an archived category. Archiving is done via DELETE. */
   archived: z.literal(false).optional(),
+  /**
+   * The complete list of active subcategories in display order. Entries with
+   * an id are kept (and renamed), entries without id are added, active
+   * subcategories that are missing are archived.
+   */
+  subcategories: subcategoryList(z.strictObject({ id: id.optional(), name })).optional(),
 });
 
 export const expenseCreateSchema = z.strictObject({
-  budgetId: z.int().positive(),
+  categoryId: id,
+  subcategoryId: id.nullable().optional(),
   amountCents,
   necessity: necessitySchema,
   date,
@@ -70,8 +99,9 @@ export const devNoteUpdateSchema = z.strictObject({
   status: z.enum(['open', 'done']).optional(),
 });
 
-export type BudgetCreate = z.infer<typeof budgetCreateSchema>;
-export type BudgetUpdate = z.infer<typeof budgetUpdateSchema>;
+export type CategoryCreate = z.infer<typeof categoryCreateSchema>;
+export type CategoryUpdate = z.infer<typeof categoryUpdateSchema>;
+export type SubcategoryCreate = z.infer<typeof subcategoryCreateSchema>;
 export type ExpenseCreate = z.infer<typeof expenseCreateSchema>;
 export type ExpenseUpdate = z.infer<typeof expenseUpdateSchema>;
 export type DevNoteCreate = z.infer<typeof devNoteCreateSchema>;
@@ -79,28 +109,43 @@ export type DevNoteUpdate = z.infer<typeof devNoteUpdateSchema>;
 
 // --- API response types -------------------------------------------------------
 
-export interface BudgetDto {
+export interface SubcategoryDto {
+  id: number;
+  categoryId: number;
+  name: string;
+  sortOrder: number;
+  archivedAt: string | null;
+}
+
+export interface CategoryDto {
   id: number;
   name: string;
   period: PeriodType;
-  /** Amount valid for the current period. */
-  amountCents: Cents;
+  /** Budget of the current period; null if the category has none. */
+  budgetCents: Cents | null;
   color: string | null;
   icon: string | null;
   sortOrder: number;
   archivedAt: string | null;
   createdAt: string;
-  /** First day of the first period the budget exists in. */
+  /** First day of the first period the category exists in. */
   firstPeriodStart: string;
+  /** All subcategories in display order, archived ones included (filter by archivedAt). */
+  subcategories: SubcategoryDto[];
 }
 
-export interface BudgetStatusDto extends BudgetDto {
+/** A category in the period that contains the requested date. */
+export interface CategoryStatusDto extends CategoryDto {
+  /** Budget of this period; null if the category has none. */
+  budgetCents: Cents | null;
   periodKey: string;
   periodStart: string;
   periodEnd: string;
   spentCents: Cents;
-  remainingCents: Cents;
-  targetTodayCents: Cents;
+  /** budget − spent; null without budget. */
+  remainingCents: Cents | null;
+  /** "Soll-Stand heute"; null without budget. */
+  targetTodayCents: Cents | null;
   daysRemaining: number;
   daysTotal: number;
 }
@@ -108,16 +153,16 @@ export interface BudgetStatusDto extends BudgetDto {
 export interface OverviewDto {
   date: string;
   monthKey: string;
-  monthly: BudgetStatusDto[];
-  yearly: BudgetStatusDto[];
-  lastUsedBudgetId: number | null;
+  monthly: CategoryStatusDto[];
+  yearly: CategoryStatusDto[];
   /** Month whose analysis is ready to look at (previous month with expenses). */
   analysisReadyMonth: string | null;
 }
 
 export interface ExpenseDto {
   id: number;
-  budgetId: number;
+  categoryId: number;
+  subcategoryId: number | null;
   amountCents: Cents;
   date: string;
   necessity: Necessity;
@@ -126,28 +171,33 @@ export interface ExpenseDto {
   updatedAt: string;
 }
 
-export interface BudgetPeriodDto {
-  budget: BudgetDto;
+export interface CategoryPeriodDto {
+  category: CategoryDto;
   period: PeriodInfo;
   isCurrent: boolean;
-  amountCents: Cents;
+  /** Budget of this period; null if the category had none. */
+  budgetCents: Cents | null;
   spentCents: Cents;
-  remainingCents: Cents;
-  targetTodayCents: Cents;
+  remainingCents: Cents | null;
+  targetTodayCents: Cents | null;
   prevKey: string | null;
   nextKey: string | null;
   expenses: ExpenseDto[];
+  /** Spending per subcategory in this period. */
+  bySubcategory: SubcategoryTotal[];
 }
 
-export interface BudgetHistoryDto {
-  budget: BudgetDto;
+export interface CategoryHistoryDto {
+  category: CategoryDto;
   periods: PeriodSummary[];
+  /** Completed periods with a budget that were kept. */
   kept: number;
+  /** Completed periods with a budget. */
   completed: number;
 }
 
 export interface AverageItemDto {
-  budget: BudgetDto;
+  category: CategoryDto;
   averageCents: Cents | null;
   periodsCounted: number;
   hint: string | null;

@@ -51,7 +51,7 @@ Der erste Build dauert auf dem Pi einige Minuten. Danach:
 
 ```bash
 docker compose ps                                  # Status sollte "healthy" werden
-curl -s http://127.0.0.1:3000/api/budgets          # zeigt die vier Start-Budgets
+curl -s http://127.0.0.1:3000/api/categories       # zeigt die drei Start-Kategorien
 docker compose logs -f                             # Logs ansehen
 ```
 
@@ -103,6 +103,23 @@ docker image prune -f        # alte Images aufräumen
 
 Datenbank-Migrationen laufen beim Start automatisch. Die App aktualisiert sich auf dem Handy beim
 nächsten Öffnen selbst.
+
+### Einmalig: Umstieg auf Kategorien (Dezember 2026)
+
+Mit dem Umbau von Budgets auf Kategorien wurde die Datenbank neu aufgesetzt; die bisherigen Daten
+werden **nicht** übernommen. Startet die neue Version mit der alten Datenbank, bricht sie mit dem
+Hinweis „Die Datenbank stammt aus einer älteren Version …“ ab (`docker compose logs`). Dann einmal
+die alte Datenbank löschen und neu starten:
+
+```bash
+cd ~/finanz-pwa
+# optional vorher sichern: docker cp finanz-pwa:/data/finanz.db ./finanz-alt.db
+git pull
+docker compose down -v        # löscht das Volume finanz-pwa-data mit der alten Datenbank
+docker compose up -d --build
+```
+
+Die App startet danach mit den Start-Kategorien (Haushalt, Anschaffungen, Urlaub).
 
 ## 6. Entwicklungsnotizen abholen
 

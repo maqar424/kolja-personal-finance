@@ -5,8 +5,8 @@
   import { connection, toast } from './lib/state.svelte';
   import Overview from './pages/Overview.svelte';
   import ExpenseForm from './pages/ExpenseForm.svelte';
-  import BudgetDetail from './pages/BudgetDetail.svelte';
-  import ManageBudgets from './pages/ManageBudgets.svelte';
+  import CategoryDetail from './pages/CategoryDetail.svelte';
+  import ManageCategories from './pages/ManageCategories.svelte';
   import History from './pages/History.svelte';
   import Analysis from './pages/Analysis.svelte';
   import DevNotes from './pages/DevNotes.svelte';
@@ -16,9 +16,9 @@
   let menuOpen = $state(false);
 
   const menu = [
-    { href: '#/', label: 'Übersicht', icon: '👛' },
+    { href: '#/', label: 'Übersicht', icon: '🏠' },
     { href: '#/historie', label: 'Historie & Analyse', icon: '📊' },
-    { href: '#/budgets', label: 'Budgets verwalten', icon: '🗂️' },
+    { href: '#/kategorien', label: 'Kategorien verwalten', icon: '🗂️' },
     { href: '#/notizen', label: 'Entwicklungsnotizen', icon: '📝' },
     { href: '#/einstellungen', label: 'Einstellungen & Export', icon: '⚙️' },
   ];
@@ -66,13 +66,15 @@
   {#if page === ''}
     <Overview />
   {:else if page === 'neu'}
-    <ExpenseForm />
+    {#key route.query.get('kategorie')}<ExpenseForm />{/key}
   {:else if page === 'ausgabe' && id}
     {#key id}<ExpenseForm expenseId={id} />{/key}
-  {:else if page === 'budget' && id}
-    {#key `${id}/${route.path[2] ?? ''}`}<BudgetDetail budgetId={id} period={route.path[2]} />{/key}
-  {:else if page === 'budgets'}
-    <ManageBudgets />
+  {:else if page === 'kategorie' && id}
+    {#key `${id}/${route.path[2] ?? ''}`}
+      <CategoryDetail categoryId={id} period={route.path[2]} />
+    {/key}
+  {:else if page === 'kategorien'}
+    <ManageCategories />
   {:else if page === 'notizen'}
     <DevNotes />
   {:else if page === 'einstellungen'}

@@ -10,18 +10,33 @@ import { HttpError, notFound, parse } from '../http-error';
 import { idParams } from './common';
 
 export const expenseRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) => {
-  /** Checks that the budget exists, is active and already existed on that date. */
-  const checkBudget = (budgetId: number, date: string, allowArchivedId?: number) => {
-    const b = ctx.repo.getBudget(budgetId, ctx.today());
-    if (!b) throw new HttpError(400, 'Dieses Budget gibt es nicht.');
-    if (b.dto.archivedAt !== null && budgetId !== allowArchivedId) {
-      throw new HttpError(400, `Das Budget „${b.dto.name}“ ist archiviert.`);
+  /**
+   * Checks that the category exists, is active and already existed on that
+   * date, and that the subcategory (if any) belongs to it and is active. When
+   * editing, the expense may stay in its archived category or subcategory.
+   */
+  const check = (
+    next: { categoryId: number; subcategoryId: number | null; date: string },
+    current?: ExpenseDto,
+  ) => {
+    const c = ctx.repo.getCategory(next.categoryId, ctx.today());
+    if (!c) throw new HttpError(400, 'Diese Kategorie gibt es nicht.');
+    if (c.dto.archivedAt !== null && next.categoryId !== current?.categoryId) {
+      throw new HttpError(400, `Die Kategorie „${c.dto.name}“ ist archiviert.`);
     }
-    if (date < b.dto.firstPeriodStart) {
+    if (next.date < c.dto.firstPeriodStart) {
       throw new HttpError(
         400,
-        `Das Budget „${b.dto.name}“ gibt es erst ab dem ${formatDate(b.dto.firstPeriodStart)}.`,
+        `Die Kategorie „${c.dto.name}“ gibt es erst ab dem ${formatDate(c.dto.firstPeriodStart)}.`,
       );
+    }
+    if (next.subcategoryId === null) return;
+    const sub = c.dto.subcategories.find((s) => s.id === next.subcategoryId);
+    if (!sub) {
+      throw new HttpError(400, `Diese Unterkategorie gehört nicht zu „${c.dto.name}“.`);
+    }
+    if (sub.archivedAt !== null && sub.id !== current?.subcategoryId) {
+      throw new HttpError(400, `Die Unterkategorie „${sub.name}“ ist archiviert.`);
     }
   };
 
@@ -37,9 +52,11 @@ export const expenseRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) =>
 
   app.post('/expenses', async (req, reply): Promise<ExpenseDto> => {
     const input = parse(expenseCreateSchema, req.body);
-    checkBudget(input.budgetId, input.date);
+    const subcategoryId = input.subcategoryId ?? null;
+    check({ categoryId: input.categoryId, subcategoryId, date: input.date });
     const id = ctx.repo.insertExpense({
-      budgetId: input.budgetId,
+      categoryId: input.categoryId,
+      subcategoryId,
       amountCents: input.amountCents,
       date: input.date,
       necessity: input.necessity,
@@ -54,16 +71,23 @@ export const expenseRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) =>
     const { id } = parse(idParams, req.params);
     const input = parse(expenseUpdateSchema, req.body);
     const current = load(id);
+    const categoryId = input.categoryId ?? current.categoryId;
     const next = {
-      budgetId: input.budgetId ?? current.budgetId,
+      categoryId,
+      // A subcategory belongs to one category, so moving the expense clears it.
+      subcategoryId:
+        input.subcategoryId !== undefined
+          ? input.subcategoryId
+          : categoryId === current.categoryId
+            ? current.subcategoryId
+            : null,
       amountCents: input.amountCents ?? current.amountCents,
       date: input.date ?? current.date,
       necessity: input.necessity ?? current.necessity,
       note: input.note === undefined ? current.note : input.note || null,
       updatedAt: ctx.now().toISOString(),
     };
-    // Editing an expense of an archived budget is fine as long as it stays there.
-    checkBudget(next.budgetId, next.date, current.budgetId);
+    check(next, current);
     ctx.repo.updateExpense(id, next);
     return load(id);
   });

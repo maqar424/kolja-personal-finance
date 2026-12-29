@@ -8,7 +8,7 @@
     periodKeysBetween,
     periodLabel,
     type AveragesDto,
-    type BudgetHistoryDto,
+    type CategoryHistoryDto,
   } from '@finanz/shared';
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
@@ -17,7 +17,7 @@
 
   const CHART_PERIODS = 12;
 
-  let history = $state<BudgetHistoryDto[]>([]);
+  let history = $state<CategoryHistoryDto[]>([]);
   let averages = $state<AveragesDto | null>(null);
   let avgWindow = $state<number>(DEFAULT_AVERAGE_WINDOW);
   let error = $state<string | null>(null);
@@ -41,15 +41,15 @@
   });
 
   const currentMonth = periodKeyOf('monthly', berlinDate());
-  /** All months since the first budget existed, newest first. */
+  /** All months since the first category existed, newest first. */
   const months = $derived.by(() => {
-    const starts = history.map((h) => h.budget.firstPeriodStart).sort();
+    const starts = history.map((h) => h.category.firstPeriodStart).sort();
     if (!starts[0]) return [];
     return periodKeysBetween('monthly', periodKeyOf('monthly', starts[0]), currentMonth).reverse();
   });
 
-  const unit = (h: BudgetHistoryDto) =>
-    h.budget.period === 'monthly'
+  const unit = (h: CategoryHistoryDto) =>
+    h.category.period === 'monthly'
       ? h.completed === 1
         ? 'Monat'
         : 'Monaten'
@@ -84,12 +84,12 @@
           Tatsächliche Ausgaben, Mittel der letzten {averages.window} abgeschlossenen Zeiträume (laufender
           Zeitraum zählt nicht).
         </p>
-        {#each averages.items as item (item.budget.id)}
+        {#each averages.items as item (item.category.id)}
           <div class="avg-row">
             <span class="name">
-              {item.budget.icon ?? ''}
-              {item.budget.name}
-              {#if item.budget.archivedAt}<small class="muted">(archiviert)</small>{/if}
+              {item.category.icon ?? ''}
+              {item.category.name}
+              {#if item.category.archivedAt}<small class="muted">(archiviert)</small>{/if}
             </span>
             <span class="amount">
               {#if item.averageCents === null}
@@ -98,11 +98,15 @@
                 Ø <strong>{formatEuro(item.averageCents)}</strong>
                 <small class="muted">
                   ({item.periodsCounted}
-                  {item.budget.period === 'monthly' ? 'Mon.' : 'J.'})
+                  {item.category.period === 'monthly' ? 'Mon.' : 'J.'})
                 </small>
               {/if}
             </span>
-            <span class="muted amount budget">Budget {formatEuro(item.budget.amountCents)}</span>
+            <span class="muted amount budget">
+              {item.category.budgetCents === null
+                ? 'ohne Budget'
+                : `Budget ${formatEuro(item.category.budgetCents)}`}
+            </span>
             {#if item.hint}<p class="avg-hint">💡 {item.hint}</p>{/if}
           </div>
         {/each}
@@ -124,34 +128,43 @@
     </section>
   {/if}
 
-  {#each history as h (h.budget.id)}
+  {#each history as h (h.category.id)}
     {@const chart = h.periods.slice(-CHART_PERIODS)}
+    {@const everBudget = h.periods.some((p) => p.budgetCents !== null)}
     <section>
       <h2 class="section-title">
-        {h.budget.icon ?? ''}
-        {h.budget.name}
-        {#if h.budget.archivedAt}<span class="tag">archiviert</span>{/if}
+        {h.category.icon ?? ''}
+        {h.category.name}
+        {#if h.category.archivedAt}<span class="tag">archiviert</span>{/if}
       </h2>
       <div class="card stack">
         <p class="kept">
-          {#if h.completed === 0}
+          {#if h.completed > 0}
+            <strong>{h.kept} von {h.completed} {unit(h)}</strong> eingehalten
+          {:else if everBudget}
             <span class="muted">
-              Noch kein abgeschlossener {h.budget.period === 'monthly' ? 'Monat' : 'Jahr'}.
+              Noch {h.category.period === 'monthly'
+                ? 'kein abgeschlossener Monat'
+                : 'kein abgeschlossenes Jahr'}
+              mit Budget.
             </span>
           {:else}
-            <strong>{h.kept} von {h.completed} {unit(h)}</strong> eingehalten
+            <span class="muted">Ohne Budget, hier siehst du nur deine Ausgaben.</span>
           {/if}
         </p>
-        <HistoryChart periods={chart} type={h.budget.period} />
+        <HistoryChart periods={chart} type={h.category.period} />
         <ul class="timeline">
           {#each [...h.periods].reverse() as p (p.key)}
             <li class={p.status}>
-              <a href="#/budget/{h.budget.id}/{p.key}">
-                <span class="period">{periodLabel(h.budget.period, p.key)}</span>
+              <a href="#/kategorie/{h.category.id}/{p.key}">
+                <span class="period">{periodLabel(h.category.period, p.key)}</span>
                 <span class="muted small amount">
-                  {formatEuro(p.spentCents)} von {formatEuro(p.plannedCents)}
+                  {formatEuro(p.spentCents)}
+                  {p.budgetCents === null ? 'ausgegeben' : `von ${formatEuro(p.budgetCents)}`}
                 </span>
-                <DiffBadge diffCents={p.diffCents} status={p.status} />
+                {#if p.diffCents !== null}
+                  <DiffBadge diffCents={p.diffCents} status={p.status} />
+                {/if}
               </a>
             </li>
           {/each}
@@ -260,7 +273,8 @@
   .timeline li.over {
     border-left-color: var(--bad);
   }
-  .timeline li.running {
+  .timeline li.running,
+  .timeline li.none {
     border-left-color: var(--track);
   }
   .timeline li + li {

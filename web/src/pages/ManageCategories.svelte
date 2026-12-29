@@ -1,25 +1,28 @@
 <script lang="ts">
-  import { formatEuro, type BudgetDto } from '@finanz/shared';
+  import { formatEuro, type CategoryDto } from '@finanz/shared';
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
-  import BudgetForm, { type BudgetFormValue } from '../lib/components/BudgetForm.svelte';
+  import CategoryForm, { type CategoryFormValue } from '../lib/components/CategoryForm.svelte';
   import { showToast } from '../lib/state.svelte';
 
-  let budgets = $state<BudgetDto[]>([]);
+  let categories = $state<CategoryDto[]>([]);
   let error = $state<string | null>(null);
-  /** 'new', a budget id, or null */
+  /** 'new', a category id, or null */
   let editing = $state<'new' | number | null>(null);
 
-  const active = $derived(budgets.filter((b) => !b.archivedAt));
-  const archived = $derived(budgets.filter((b) => b.archivedAt));
+  const active = $derived(categories.filter((c) => !c.archivedAt));
+  const archived = $derived(categories.filter((c) => c.archivedAt));
   const groups = $derived([
-    { title: 'Monatlich', items: active.filter((b) => b.period === 'monthly') },
-    { title: 'Jährlich', items: active.filter((b) => b.period === 'yearly') },
+    { title: 'Monatlich', items: active.filter((c) => c.period === 'monthly') },
+    { title: 'Jährlich', items: active.filter((c) => c.period === 'yearly') },
   ]);
+
+  const activeSubs = (c: CategoryDto) =>
+    c.subcategories.filter((s) => s.archivedAt === null).map((s) => s.name);
 
   async function load() {
     try {
-      budgets = await api.budgets(true);
+      categories = await api.categories(true);
       error = null;
     } catch (e) {
       error = (e as Error).message;
@@ -27,54 +30,55 @@
   }
   onMount(load);
 
-  async function create(v: BudgetFormValue) {
-    await api.createBudget(v);
+  async function create(v: CategoryFormValue) {
+    await api.createCategory(v);
     editing = null;
-    showToast(`Budget „${v.name}“ angelegt`);
+    showToast(`Kategorie „${v.name}“ angelegt`);
     await load();
   }
 
-  async function update(b: BudgetDto, v: BudgetFormValue) {
-    await api.updateBudget(b.id, {
+  async function update(c: CategoryDto, v: CategoryFormValue) {
+    await api.updateCategory(c.id, {
       name: v.name,
-      amountCents: v.amountCents,
+      budgetCents: v.budgetCents,
       color: v.color,
       icon: v.icon,
+      subcategories: v.subcategories,
     });
     editing = null;
     showToast('Gespeichert');
     await load();
   }
 
-  async function archive(b: BudgetDto) {
+  async function archive(c: CategoryDto) {
     if (
       !confirm(
-        `Budget „${b.name}“ entfernen?\n\nEs verschwindet aus Übersicht und Erfassung. Historie und Auswertungen bleiben erhalten, und du kannst es später wiederherstellen.`,
+        `Kategorie „${c.name}“ entfernen?\n\nSie verschwindet aus Übersicht und Erfassung. Historie und Auswertungen bleiben erhalten, und du kannst sie später wiederherstellen.`,
       )
     )
       return;
     try {
-      await api.archiveBudget(b.id);
+      await api.archiveCategory(c.id);
       editing = null;
-      showToast(`„${b.name}“ entfernt`);
+      showToast(`„${c.name}“ entfernt`);
       await load();
     } catch (e) {
       error = (e as Error).message;
     }
   }
 
-  async function restore(b: BudgetDto) {
+  async function restore(c: CategoryDto) {
     try {
-      await api.updateBudget(b.id, { archived: false });
-      showToast(`„${b.name}“ wiederhergestellt`);
+      await api.updateCategory(c.id, { archived: false });
+      showToast(`„${c.name}“ wiederhergestellt`);
       await load();
     } catch (e) {
       error = (e as Error).message;
     }
   }
 
-  /** Swaps a budget with its neighbour within its group. */
-  async function move(items: BudgetDto[], index: number, dir: -1 | 1) {
+  /** Swaps a category with its neighbour within its group. */
+  async function move(items: CategoryDto[], index: number, dir: -1 | 1) {
     const other = items[index + dir];
     const current = items[index];
     if (!other || !current) return;
@@ -86,7 +90,7 @@
     try {
       await Promise.all(
         order.map((b, i) =>
-          b.sortOrder === base + i ? null : api.updateBudget(b.id, { sortOrder: base + i }),
+          b.sortOrder === base + i ? null : api.updateCategory(b.id, { sortOrder: base + i }),
         ),
       );
       await load();
@@ -97,43 +101,50 @@
 </script>
 
 <div class="page">
-  <h1 class="title">Budgets verwalten</h1>
+  <h1 class="title">Kategorien verwalten</h1>
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   {#if editing === 'new'}
-    <BudgetForm onsave={create} oncancel={() => (editing = null)} />
+    <CategoryForm onsave={create} oncancel={() => (editing = null)} />
   {:else}
-    <button class="btn new" onclick={() => (editing = 'new')}>+ Neues Budget</button>
+    <button class="btn new" onclick={() => (editing = 'new')}>+ Neue Kategorie</button>
   {/if}
 
   {#each groups as group (group.title)}
     {#if group.items.length}
       <h2 class="section-title">{group.title}</h2>
       <div class="stack">
-        {#each group.items as b, i (b.id)}
-          {#if editing === b.id}
-            <BudgetForm
-              budget={b}
-              onsave={(v) => update(b, v)}
+        {#each group.items as c, i (c.id)}
+          {#if editing === c.id}
+            <CategoryForm
+              category={c}
+              onsave={(v) => update(c, v)}
               oncancel={() => (editing = null)}
-              onarchive={() => archive(b)}
+              onarchive={() => archive(c)}
             />
           {:else}
-            <div class="card row" style:--c={b.color ?? 'var(--accent)'}>
-              <span class="dot" aria-hidden="true">{b.icon ?? '•'}</span>
+            <div class="card row" style:--c={c.color ?? 'var(--accent)'}>
+              <span class="dot" aria-hidden="true">{c.icon ?? '•'}</span>
               <div class="info">
-                <strong>{b.name}</strong>
-                <span class="muted amount">
-                  {formatEuro(b.amountCents)}
-                  {b.period === 'monthly' ? 'pro Monat' : 'pro Jahr'}
+                <strong>{c.name}</strong>
+                <span class="muted amount" data-testid="budget">
+                  {#if c.budgetCents === null}
+                    ohne Budget
+                  {:else}
+                    {formatEuro(c.budgetCents)}
+                    {c.period === 'monthly' ? 'pro Monat' : 'pro Jahr'}
+                  {/if}
                 </span>
+                {#if activeSubs(c).length}
+                  <span class="muted subs">{activeSubs(c).join(' · ')}</span>
+                {/if}
               </div>
               <div class="order">
                 <button
                   class="icon-btn"
                   disabled={i === 0}
-                  aria-label="{b.name} nach oben"
+                  aria-label="{c.name} nach oben"
                   onclick={() => move(group.items, i, -1)}
                 >
                   ▲
@@ -141,13 +152,13 @@
                 <button
                   class="icon-btn"
                   disabled={i === group.items.length - 1}
-                  aria-label="{b.name} nach unten"
+                  aria-label="{c.name} nach unten"
                   onclick={() => move(group.items, i, 1)}
                 >
                   ▼
                 </button>
               </div>
-              <button class="btn secondary small" onclick={() => (editing = b.id)}>
+              <button class="btn secondary small" onclick={() => (editing = c.id)}>
                 Bearbeiten
               </button>
             </div>
@@ -160,16 +171,16 @@
   {#if archived.length}
     <h2 class="section-title">Archiviert</h2>
     <div class="stack">
-      {#each archived as b (b.id)}
+      {#each archived as c (c.id)}
         <div class="card row archived">
-          <span class="dot" aria-hidden="true">{b.icon ?? '•'}</span>
+          <span class="dot" aria-hidden="true">{c.icon ?? '•'}</span>
           <div class="info">
-            <strong>{b.name}</strong>
+            <strong>{c.name}</strong>
             <span class="muted">
-              {b.period === 'monthly' ? 'monatlich' : 'jährlich'} · archiviert
+              {c.period === 'monthly' ? 'monatlich' : 'jährlich'} · archiviert
             </span>
           </div>
-          <button class="btn secondary small" onclick={() => restore(b)}>Wiederherstellen</button>
+          <button class="btn secondary small" onclick={() => restore(c)}>Wiederherstellen</button>
         </div>
       {/each}
     </div>
@@ -205,6 +216,11 @@
   }
   .info .muted {
     font-size: 0.85rem;
+  }
+  .info .subs {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .order {
     display: grid;

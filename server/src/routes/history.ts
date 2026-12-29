@@ -7,7 +7,7 @@ import {
   keptCount,
   periodSummaries,
   type AveragesDto,
-  type BudgetHistoryDto,
+  type CategoryHistoryDto,
 } from '@finanz/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
@@ -15,7 +15,7 @@ import type { AppContext } from '../context';
 import { HttpError, parse } from '../http-error';
 
 const historyQuery = z.object({
-  budgetId: z.coerce.number().int().positive().optional(),
+  categoryId: z.coerce.number().int().positive().optional(),
   from: z.string().optional(),
   to: z.string().optional(),
 });
@@ -30,29 +30,29 @@ const averagesQuery = z.object({
 });
 
 export const historyRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) => {
-  app.get('/history', async (req): Promise<BudgetHistoryDto[]> => {
+  app.get('/history', async (req): Promise<CategoryHistoryDto[]> => {
     const q = parse(historyQuery, req.query);
     const today = ctx.today();
-    let budgets = ctx.repo.listBudgets(today, { includeArchived: true });
-    if (q.budgetId !== undefined) {
-      budgets = budgets.filter((b) => b.dto.id === q.budgetId);
-      if (budgets.length === 0) throw new HttpError(404, 'Budget nicht gefunden.');
+    let categories = ctx.repo.listCategories(today, { includeArchived: true });
+    if (q.categoryId !== undefined) {
+      categories = categories.filter((c) => c.dto.id === q.categoryId);
+      if (categories.length === 0) throw new HttpError(404, 'Kategorie nicht gefunden.');
     }
-    return budgets.map((b) => {
-      const type = b.dto.period;
+    return categories.map((c) => {
+      const type = c.dto.period;
       for (const key of [q.from, q.to]) {
         if (key !== undefined && !isValidPeriodKey(type, key)) {
-          throw new HttpError(400, `Ungültige Periode „${key}“ für ${b.dto.name}.`);
+          throw new HttpError(400, `Ungültige Periode „${key}“ für ${c.dto.name}.`);
         }
       }
-      const expenses = ctx.repo.listExpenses({ budgetId: b.dto.id });
+      const expenses = ctx.repo.listExpenses({ categoryId: c.dto.id });
       const periods = periodSummaries(
-        { period: type, amountHistory: b.history, archivedAt: b.dto.archivedAt },
+        { period: type, budgetHistory: c.history, archivedAt: c.dto.archivedAt },
         expenses,
         today,
         { from: q.from, to: q.to },
       );
-      return { budget: b.dto, periods, ...keptCount(periods) };
+      return { category: c.dto, periods, ...keptCount(periods) };
     });
   });
 
@@ -60,25 +60,25 @@ export const historyRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) =>
     const window = parse(averagesQuery, req.query).months ?? DEFAULT_AVERAGE_WINDOW;
     const today = ctx.today();
     const items = ctx.repo
-      .listBudgets(today, { includeArchived: true })
-      .map((b) => {
-        const expenses = ctx.repo.listExpenses({ budgetId: b.dto.id });
+      .listCategories(today, { includeArchived: true })
+      .map((c) => {
+        const expenses = ctx.repo.listExpenses({ categoryId: c.dto.id });
         const avg = averageSpent(
-          { period: b.dto.period, amountHistory: b.history, archivedAt: b.dto.archivedAt },
+          { period: c.dto.period, budgetHistory: c.history, archivedAt: c.dto.archivedAt },
           expenses,
           window,
           today,
         );
-        const archived = b.dto.archivedAt !== null;
+        const archived = c.dto.archivedAt !== null;
         return {
-          budget: b.dto,
+          category: c.dto,
           averageCents: avg.averageCents,
           periodsCounted: avg.periodsCounted,
-          hint: archived ? null : averageHint(avg.averageCents, b.dto.amountCents),
+          hint: archived ? null : averageHint(avg.averageCents, c.dto.budgetCents),
         };
       })
-      // Archived budgets only appear if they still contribute periods.
-      .filter((item) => item.budget.archivedAt === null || item.periodsCounted > 0);
+      // Archived categories only appear if they still contribute periods.
+      .filter((item) => item.category.archivedAt === null || item.periodsCounted > 0);
     return { window, items };
   });
 };

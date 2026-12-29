@@ -24,7 +24,7 @@ Die Datenbank liegt im Betrieb außerhalb des Repos (`DATA_DIR`, Standard `/var/
 
 ## Projekt
 
-„Finanz-PWA“ (Arbeitstitel): eine schlichte, selbst gehostete Budget-App für eine Person, die auf einem Raspberry Pi läuft. Kernidee: Jedes Budget wird wie **Bargeld im Portemonnaie** dargestellt, damit man beim digitalen Bezahlen trotzdem sieht, wie viel noch übrig ist.
+„Finanz-PWA“ (Arbeitstitel): eine schlichte, selbst gehostete Finanz-App für eine Person, die auf einem Raspberry Pi läuft. Ausgaben werden in **Kategorien** erfasst (optional mit **Unterkategorien**); pro Kategorie kann es ein **Budget** geben, muss aber nicht. Mit Budget zeigt die App, was übrig ist, ohne Budget nur, was ausgegeben wurde. Die frühere Bargeld-Visualisierung wurde am 29.12.2026 entfernt (nicht wieder einbauen).
 
 ## Leitlinien
 
@@ -67,7 +67,8 @@ Installation auf dem Pi (Docker): `deploy/README.md`. App-Icons neu rendern: `no
 
 ## Konventionen
 
-- Kleine, gut benannte Module. Geschäftslogik (Perioden, Restbetrag, Stückelung in Scheine/Münzen, Historie/Durchschnitt, Monatsanalyse) als reine Funktionen in `shared/`, damit Front- und Backend sie teilen und sie leicht testbar sind.
+- Kleine, gut benannte Module. Geschäftslogik (Perioden, Budget-Historie, Restbetrag, Summen je Unterkategorie, Historie/Durchschnitt, Monatsanalyse) als reine Funktionen in `shared/`, damit Front- und Backend sie teilen und sie leicht testbar sind.
 - API unter `/api/...`, JSON, Validierung mit Zod.
 - Kein globaler State-Manager nötig; Svelte-Stores bzw. Runes reichen.
-- Barrierefreiheit: Die Bargeld-Grafik braucht immer auch eine Textalternative (Restbetrag als Zahl).
+- Begriffe: „Kategorie“ ist der Bereich (Haushalt), „Budget“ nur der optionale Betrag einer Kategorie. Im Code entsprechend `category`, `subcategory`, `budgetCents` (null = kein Budget).
+- Barrierefreiheit: Grafiken (Füllstandsbalken, Diagramme) brauchen immer auch eine Textalternative.

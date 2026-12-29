@@ -1,31 +1,40 @@
 import type { Cents } from './money';
 import { daysRemainingInclusive, periodInfo, periodOf, type PeriodType } from './periods';
 
-export interface AmountHistoryEntry {
-  /** First day of the period from which on the amount applies ('YYYY-MM-DD'). */
+/**
+ * One entry of a category's budget over time. It applies from `validFrom` until
+ * the next entry. `amountCents` null means the category has no budget then.
+ */
+export interface BudgetEntry {
+  /** First day of the period from which on the entry applies ('YYYY-MM-DD'). */
   validFrom: string;
-  amountCents: Cents;
+  amountCents: Cents | null;
 }
 
-/**
- * Planned amount for a period that starts at `periodStart`, taken from the amount
- * history. Returns null if the budget did not exist yet in that period.
- */
-export function amountForPeriod(
-  history: readonly AmountHistoryEntry[],
-  periodStart: string,
-): Cents | null {
-  let best: AmountHistoryEntry | null = null;
+/** The entry that applies to the period starting at `periodStart`, or null before the first entry. */
+function entryForPeriod(history: readonly BudgetEntry[], periodStart: string): BudgetEntry | null {
+  let best: BudgetEntry | null = null;
   for (const entry of history) {
     if (entry.validFrom <= periodStart && (!best || entry.validFrom > best.validFrom)) {
       best = entry;
     }
   }
-  return best ? best.amountCents : null;
+  return best;
 }
 
-/** First period start for which the budget has an amount. */
-export function firstValidFrom(history: readonly AmountHistoryEntry[]): string | null {
+/**
+ * Budget for the period that starts at `periodStart`, taken from the budget
+ * history. Null if the category had no budget then (or did not exist yet).
+ */
+export function budgetForPeriod(
+  history: readonly BudgetEntry[],
+  periodStart: string,
+): Cents | null {
+  return entryForPeriod(history, periodStart)?.amountCents ?? null;
+}
+
+/** First period start of the history, i.e. the first period the category exists in. */
+export function firstValidFrom(history: readonly BudgetEntry[]): string | null {
   let first: string | null = null;
   for (const entry of history) {
     if (first === null || entry.validFrom < first) first = entry.validFrom;

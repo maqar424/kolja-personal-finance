@@ -1,22 +1,23 @@
 // Data access. Plain SQL, no ORM.
 import {
-  amountForPeriod,
+  budgetForPeriod,
   firstValidFrom,
+  nameKey,
   periodOf,
-  type AmountHistoryEntry,
-  type BudgetDto,
+  type BudgetEntry,
+  type CategoryDto,
   type DevNoteDto,
   type ExpenseDto,
   type Necessity,
   type PeriodType,
+  type SubcategoryDto,
 } from '@finanz/shared';
-import type { Db } from './db';
+import { insertCategoryRows, type Db } from './db';
 
-interface BudgetRow {
+interface CategoryRow {
   id: number;
   name: string;
   period: PeriodType;
-  amount_cents: number;
   color: string | null;
   icon: string | null;
   sort_order: number;
@@ -24,9 +25,19 @@ interface BudgetRow {
   created_at: string;
 }
 
+interface SubcategoryRow {
+  id: number;
+  category_id: number;
+  name: string;
+  sort_order: number;
+  archived_at: string | null;
+  created_at: string;
+}
+
 interface ExpenseRow {
   id: number;
-  budget_id: number;
+  category_id: number;
+  subcategory_id: number | null;
   amount_cents: number;
   date: string;
   necessity: Necessity;
@@ -43,15 +54,26 @@ interface DevNoteRow {
   done_at: string | null;
 }
 
-export interface BudgetWithHistory {
-  dto: BudgetDto;
-  history: AmountHistoryEntry[];
+export interface CategoryWithHistory {
+  dto: CategoryDto;
+  history: BudgetEntry[];
+}
+
+function toSubcategoryDto(r: SubcategoryRow): SubcategoryDto {
+  return {
+    id: r.id,
+    categoryId: r.category_id,
+    name: r.name,
+    sortOrder: r.sort_order,
+    archivedAt: r.archived_at,
+  };
 }
 
 export function toExpenseDto(r: ExpenseRow): ExpenseDto {
   return {
     id: r.id,
-    budgetId: r.budget_id,
+    categoryId: r.category_id,
+    subcategoryId: r.subcategory_id,
     amountCents: r.amount_cents,
     date: r.date,
     necessity: r.necessity,
@@ -71,6 +93,8 @@ function toDevNoteDto(r: DevNoteRow): DevNoteDto {
   };
 }
 
+const placeholders = (n: number) => Array.from({ length: n }, () => '?').join(',');
+
 export class Repo {
   constructor(private readonly db: Db) {}
 
@@ -78,108 +102,113 @@ export class Repo {
     return this.db.transaction(fn)();
   }
 
-  // --- Budgets ---------------------------------------------------------------
+  // --- Categories ------------------------------------------------------------
 
-  private historyFor(ids: number[]): Map<number, AmountHistoryEntry[]> {
-    const map = new Map<number, AmountHistoryEntry[]>();
+  private historyFor(ids: number[]): Map<number, BudgetEntry[]> {
+    const map = new Map<number, BudgetEntry[]>();
     if (ids.length === 0) return map;
     const rows = this.db
       .prepare(
-        `SELECT budget_id, valid_from, amount_cents FROM budget_amount_history
-         WHERE budget_id IN (${ids.map(() => '?').join(',')}) ORDER BY valid_from`,
+        `SELECT category_id, valid_from, amount_cents FROM category_budget
+         WHERE category_id IN (${placeholders(ids.length)}) ORDER BY valid_from`,
       )
-      .all(...ids) as { budget_id: number; valid_from: string; amount_cents: number }[];
+      .all(...ids) as { category_id: number; valid_from: string; amount_cents: number | null }[];
     for (const r of rows) {
-      const list = map.get(r.budget_id) ?? [];
+      const list = map.get(r.category_id) ?? [];
       list.push({ validFrom: r.valid_from, amountCents: r.amount_cents });
-      map.set(r.budget_id, list);
+      map.set(r.category_id, list);
     }
     return map;
   }
 
-  private toBudgets(rows: BudgetRow[], today: string): BudgetWithHistory[] {
-    const histories = this.historyFor(rows.map((r) => r.id));
+  private subcategoriesFor(ids: number[]): Map<number, SubcategoryDto[]> {
+    const map = new Map<number, SubcategoryDto[]>();
+    if (ids.length === 0) return map;
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM subcategory WHERE category_id IN (${placeholders(ids.length)})
+         ORDER BY archived_at IS NOT NULL, sort_order, id`,
+      )
+      .all(...ids) as SubcategoryRow[];
+    for (const r of rows) {
+      const list = map.get(r.category_id) ?? [];
+      list.push(toSubcategoryDto(r));
+      map.set(r.category_id, list);
+    }
+    return map;
+  }
+
+  private toCategories(rows: CategoryRow[], today: string): CategoryWithHistory[] {
+    const ids = rows.map((r) => r.id);
+    const histories = this.historyFor(ids);
+    const subcategories = this.subcategoriesFor(ids);
     return rows.map((r) => {
       const history = histories.get(r.id) ?? [];
-      const current = amountForPeriod(history, periodOf(r.period, today).start);
+      const currentStart = periodOf(r.period, today).start;
       return {
         history,
         dto: {
           id: r.id,
           name: r.name,
           period: r.period,
-          amountCents: current ?? r.amount_cents,
+          budgetCents: budgetForPeriod(history, currentStart),
           color: r.color,
           icon: r.icon,
           sortOrder: r.sort_order,
           archivedAt: r.archived_at,
           createdAt: r.created_at,
-          firstPeriodStart: firstValidFrom(history) ?? periodOf(r.period, today).start,
+          firstPeriodStart: firstValidFrom(history) ?? currentStart,
+          subcategories: subcategories.get(r.id) ?? [],
         },
       };
     });
   }
 
-  listBudgets(today: string, opts: { includeArchived?: boolean } = {}): BudgetWithHistory[] {
+  listCategories(today: string, opts: { includeArchived?: boolean } = {}): CategoryWithHistory[] {
     const rows = this.db
       .prepare(
-        `SELECT * FROM budget ${opts.includeArchived ? '' : 'WHERE archived_at IS NULL'}
+        `SELECT * FROM category ${opts.includeArchived ? '' : 'WHERE archived_at IS NULL'}
          ORDER BY archived_at IS NOT NULL, sort_order, id`,
       )
-      .all() as BudgetRow[];
-    return this.toBudgets(rows, today);
+      .all() as CategoryRow[];
+    return this.toCategories(rows, today);
   }
 
-  getBudget(id: number, today: string): BudgetWithHistory | null {
-    const row = this.db.prepare('SELECT * FROM budget WHERE id = ?').get(id) as
-      BudgetRow | undefined;
-    return row ? this.toBudgets([row], today)[0]! : null;
+  getCategory(id: number, today: string): CategoryWithHistory | null {
+    const row = this.db.prepare('SELECT * FROM category WHERE id = ?').get(id) as
+      CategoryRow | undefined;
+    return row ? this.toCategories([row], today)[0]! : null;
   }
 
-  /** True if an active budget other than `exceptId` already uses this name. */
+  /** True if an active category other than `exceptId` already uses this name. */
   activeNameTaken(name: string, exceptId?: number): boolean {
     const names = this.db
-      .prepare('SELECT id, name FROM budget WHERE archived_at IS NULL')
+      .prepare('SELECT id, name FROM category WHERE archived_at IS NULL')
       .all() as { id: number; name: string }[];
-    const wanted = name.trim().toLocaleLowerCase('de-DE');
-    return names.some((b) => b.id !== exceptId && b.name.toLocaleLowerCase('de-DE') === wanted);
+    const wanted = nameKey(name);
+    return names.some((c) => c.id !== exceptId && nameKey(c.name) === wanted);
   }
 
-  insertBudget(input: {
+  insertCategory(input: {
     name: string;
     period: PeriodType;
-    amountCents: number;
+    budgetCents: number | null;
     color: string | null;
     icon: string | null;
     validFrom: string;
     createdAt: string;
+    subcategories: readonly string[];
   }): number {
     return this.transaction(() => {
       const sortOrder = this.db
-        .prepare('SELECT COALESCE(MAX(sort_order) + 1, 0) FROM budget')
+        .prepare('SELECT COALESCE(MAX(sort_order) + 1, 0) FROM category')
         .pluck()
         .get() as number;
-      const { lastInsertRowid } = this.db
-        .prepare(
-          `INSERT INTO budget (name, period, amount_cents, color, icon, sort_order, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          input.name,
-          input.period,
-          input.amountCents,
-          input.color,
-          input.icon,
-          sortOrder,
-          input.createdAt,
-        );
-      const id = Number(lastInsertRowid);
-      this.setAmountFrom(id, input.validFrom, input.amountCents);
-      return id;
+      return insertCategoryRows(this.db, { ...input, sortOrder });
     });
   }
 
-  updateBudgetFields(
+  updateCategoryFields(
     id: number,
     fields: Partial<{
       name: string;
@@ -187,28 +216,64 @@ export class Repo {
       icon: string | null;
       sort_order: number;
       archived_at: string | null;
-      amount_cents: number;
     }>,
   ): void {
     const entries = Object.entries(fields).filter(([, v]) => v !== undefined);
     if (entries.length === 0) return;
     this.db
-      .prepare(`UPDATE budget SET ${entries.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
+      .prepare(`UPDATE category SET ${entries.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
       .run(...entries.map(([, v]) => v), id);
   }
 
-  /** Sets the amount valid from the given period start (replaces an entry for the same start). */
-  setAmountFrom(budgetId: number, validFrom: string, amountCents: number): void {
+  /**
+   * Sets the budget valid from the given period start (null = no budget);
+   * replaces an entry for the same start and drops later ones.
+   */
+  setBudgetFrom(categoryId: number, validFrom: string, amountCents: number | null): void {
     this.db
       .prepare(
-        `INSERT INTO budget_amount_history (budget_id, valid_from, amount_cents) VALUES (?, ?, ?)
-         ON CONFLICT (budget_id, valid_from) DO UPDATE SET amount_cents = excluded.amount_cents`,
+        `INSERT INTO category_budget (category_id, valid_from, amount_cents) VALUES (?, ?, ?)
+         ON CONFLICT (category_id, valid_from) DO UPDATE SET amount_cents = excluded.amount_cents`,
       )
-      .run(budgetId, validFrom, amountCents);
-    // Entries starting later than this one are superseded by the change.
+      .run(categoryId, validFrom, amountCents);
     this.db
-      .prepare('DELETE FROM budget_amount_history WHERE budget_id = ? AND valid_from > ?')
-      .run(budgetId, validFrom);
+      .prepare('DELETE FROM category_budget WHERE category_id = ? AND valid_from > ?')
+      .run(categoryId, validFrom);
+  }
+
+  // --- Subcategories ---------------------------------------------------------
+
+  getSubcategory(id: number): SubcategoryDto | null {
+    const row = this.db.prepare('SELECT * FROM subcategory WHERE id = ?').get(id) as
+      SubcategoryRow | undefined;
+    return row ? toSubcategoryDto(row) : null;
+  }
+
+  insertSubcategory(categoryId: number, name: string, sortOrder: number, now: string): number {
+    const { lastInsertRowid } = this.db
+      .prepare(
+        'INSERT INTO subcategory (category_id, name, sort_order, created_at) VALUES (?, ?, ?, ?)',
+      )
+      .run(categoryId, name, sortOrder, now);
+    return Number(lastInsertRowid);
+  }
+
+  updateSubcategory(
+    id: number,
+    fields: { name: string; sort_order: number; archived_at: string | null },
+  ): void {
+    this.db
+      .prepare('UPDATE subcategory SET name = ?, sort_order = ?, archived_at = ? WHERE id = ?')
+      .run(fields.name, fields.sort_order, fields.archived_at, id);
+  }
+
+  /** Archives all active subcategories of a category (first step of a full list update). */
+  archiveActiveSubcategories(categoryId: number, now: string): void {
+    this.db
+      .prepare(
+        'UPDATE subcategory SET archived_at = ? WHERE category_id = ? AND archived_at IS NULL',
+      )
+      .run(now, categoryId);
   }
 
   // --- Expenses --------------------------------------------------------------
@@ -219,13 +284,13 @@ export class Repo {
     return row ? toExpenseDto(row) : null;
   }
 
-  /** Expenses in a date range (inclusive), newest first. Optionally for one budget. */
-  listExpenses(range: { from?: string; to?: string; budgetId?: number } = {}): ExpenseDto[] {
+  /** Expenses in a date range (inclusive), newest first. Optionally for one category. */
+  listExpenses(range: { from?: string; to?: string; categoryId?: number } = {}): ExpenseDto[] {
     const where: string[] = [];
     const params: (string | number)[] = [];
-    if (range.budgetId !== undefined) {
-      where.push('budget_id = ?');
-      params.push(range.budgetId);
+    if (range.categoryId !== undefined) {
+      where.push('category_id = ?');
+      params.push(range.categoryId);
     }
     if (range.from) {
       where.push('date >= ?');
@@ -244,15 +309,15 @@ export class Repo {
     return rows.map(toExpenseDto);
   }
 
-  /** Sum per budget for a date range. */
-  spentByBudget(from: string, to: string): Map<number, number> {
+  /** Sum per category for a date range. */
+  spentByCategory(from: string, to: string): Map<number, number> {
     const rows = this.db
       .prepare(
-        `SELECT budget_id, SUM(amount_cents) AS total FROM expense
-         WHERE date >= ? AND date <= ? GROUP BY budget_id`,
+        `SELECT category_id, SUM(amount_cents) AS total FROM expense
+         WHERE date >= ? AND date <= ? GROUP BY category_id`,
       )
-      .all(from, to) as { budget_id: number; total: number }[];
-    return new Map(rows.map((r) => [r.budget_id, r.total]));
+      .all(from, to) as { category_id: number; total: number }[];
+    return new Map(rows.map((r) => [r.category_id, r.total]));
   }
 
   countExpenses(from: string, to: string): number {
@@ -262,20 +327,9 @@ export class Repo {
       .get(from, to) as number;
   }
 
-  /** Budget of the most recently recorded expense, if that budget is still active. */
-  lastUsedBudgetId(): number | null {
-    const id = this.db
-      .prepare(
-        `SELECT e.budget_id FROM expense e JOIN budget b ON b.id = e.budget_id
-         WHERE b.archived_at IS NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1`,
-      )
-      .pluck()
-      .get() as number | undefined;
-    return id ?? null;
-  }
-
   insertExpense(input: {
-    budgetId: number;
+    categoryId: number;
+    subcategoryId: number | null;
     amountCents: number;
     date: string;
     necessity: Necessity;
@@ -284,11 +338,13 @@ export class Repo {
   }): number {
     const { lastInsertRowid } = this.db
       .prepare(
-        `INSERT INTO expense (budget_id, amount_cents, date, necessity, note, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO expense (category_id, subcategory_id, amount_cents, date, necessity, note,
+           created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
-        input.budgetId,
+        input.categoryId,
+        input.subcategoryId,
         input.amountCents,
         input.date,
         input.necessity,
@@ -302,10 +358,19 @@ export class Repo {
   updateExpense(id: number, e: Omit<ExpenseDto, 'id' | 'createdAt'>): void {
     this.db
       .prepare(
-        `UPDATE expense SET budget_id = ?, amount_cents = ?, date = ?, necessity = ?, note = ?,
-         updated_at = ? WHERE id = ?`,
+        `UPDATE expense SET category_id = ?, subcategory_id = ?, amount_cents = ?, date = ?,
+         necessity = ?, note = ?, updated_at = ? WHERE id = ?`,
       )
-      .run(e.budgetId, e.amountCents, e.date, e.necessity, e.note, e.updatedAt, id);
+      .run(
+        e.categoryId,
+        e.subcategoryId,
+        e.amountCents,
+        e.date,
+        e.necessity,
+        e.note,
+        e.updatedAt,
+        id,
+      );
   }
 
   deleteExpense(id: number): boolean {

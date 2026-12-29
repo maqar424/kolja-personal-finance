@@ -5,7 +5,8 @@ export const connection = $state({ offline: false });
 
 /**
  * Last loaded overview. The overview page renders it immediately and then
- * reloads, so changes (e.g. a new expense) animate in the wallet.
+ * reloads; `highlightId` marks the category that just changed (e.g. a new
+ * expense), so its card is scrolled into view and briefly highlighted.
  */
 export const overviewCache = $state<{ data: OverviewDto | null; highlightId: number | null }>({
   data: null,

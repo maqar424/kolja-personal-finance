@@ -1,5 +1,8 @@
 # Startprompt für Claude Code
 
+> **Historisch:** Prompt der allerersten Session. Seit dem 29.12.2026 gibt es keine Bargeld-Visualisierung mehr, aus Budgets wurden Kategorien mit optionalem Budget und Unterkategorien. Maßgeblich sind `SPEC.md` und `ANFORDERUNGEN.md`.
+
+
 Vorgehen: Im Repo-Ordner `claude` starten und den folgenden Text einfügen. Die Entscheidungen stehen in `docs/SPEC.md` Abschnitt 7; für die wenigen offenen Punkte nimmt Claude Code den dort genannten Standard.
 
 ---

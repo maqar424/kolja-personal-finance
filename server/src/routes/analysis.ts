@@ -1,13 +1,13 @@
 import {
   activePeriodRange,
-  amountForPeriod,
   analyzeMonth,
+  budgetForPeriod,
   comparePeriodKeys,
   isValidPeriodKey,
   periodInfo,
   periodKeyOf,
   shiftPeriodKey,
-  type AnalysisBudget,
+  type AnalysisCategory,
   type AnalysisDto,
 } from '@finanz/shared';
 import type { FastifyPluginAsync } from 'fastify';
@@ -23,27 +23,29 @@ export const analysisRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) =
     const today = ctx.today();
     const info = periodInfo('monthly', month);
     const expenses = ctx.repo.listExpenses({ from: info.start, to: info.end });
-    const budgetIdsWithExpenses = new Set(expenses.map((e) => e.budgetId));
+    const idsWithExpenses = new Set(expenses.map((e) => e.categoryId));
 
-    const budgets: AnalysisBudget[] = [];
-    for (const b of ctx.repo.listBudgets(today, { includeArchived: true })) {
+    const categories: AnalysisCategory[] = [];
+    for (const c of ctx.repo.listCategories(today, { includeArchived: true })) {
       const range = activePeriodRange(
-        { period: b.dto.period, amountHistory: b.history, archivedAt: b.dto.archivedAt },
+        { period: c.dto.period, budgetHistory: c.history, archivedAt: c.dto.archivedAt },
         today,
       );
-      const key = periodKeyOf(b.dto.period, info.start);
+      const key = periodKeyOf(c.dto.period, info.start);
       const active =
         range !== null &&
         comparePeriodKeys(key, range.first) >= 0 &&
         comparePeriodKeys(key, range.last) <= 0;
-      if (!active && !budgetIdsWithExpenses.has(b.dto.id)) continue;
-      budgets.push({
-        id: b.dto.id,
-        name: b.dto.name,
-        period: b.dto.period,
-        archived: b.dto.archivedAt !== null,
-        plannedCents:
-          b.dto.period === 'monthly' && active ? amountForPeriod(b.history, info.start) : null,
+      if (!active && !idsWithExpenses.has(c.dto.id)) continue;
+      categories.push({
+        id: c.dto.id,
+        name: c.dto.name,
+        period: c.dto.period,
+        archived: c.dto.archivedAt !== null,
+        active,
+        budgetCents:
+          c.dto.period === 'monthly' && active ? budgetForPeriod(c.history, info.start) : null,
+        subcategories: c.dto.subcategories,
       });
     }
 
@@ -53,7 +55,7 @@ export const analysisRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) =
 
     return analyzeMonth(
       expenses,
-      budgets,
+      categories,
       { month: prevKey, expenses: prevExpenses },
       {
         month,

@@ -1,25 +1,31 @@
 <script lang="ts">
-  import type { BudgetDto } from '@finanz/shared';
+  import type { CategoryDto } from '@finanz/shared';
 
-  let { budgets, value = $bindable(null) }: { budgets: BudgetDto[]; value?: number | null } =
-    $props();
+  let {
+    categories,
+    value = $bindable(null),
+    onpick,
+  }: { categories: CategoryDto[]; value?: number | null; onpick?: (id: number) => void } = $props();
 </script>
 
-<fieldset class="budget-picker">
-  <legend>Budget</legend>
+<fieldset class="category-picker">
+  <legend>Kategorie</legend>
   <div class="options" role="radiogroup">
-    {#each budgets as b (b.id)}
+    {#each categories as c (c.id)}
       <button
         type="button"
         role="radio"
-        aria-checked={value === b.id}
-        class:selected={value === b.id}
-        style:--c={b.color ?? 'var(--accent)'}
-        onclick={() => (value = b.id)}
+        aria-checked={value === c.id}
+        class:selected={value === c.id}
+        style:--c={c.color ?? 'var(--accent)'}
+        onclick={() => {
+          value = c.id;
+          onpick?.(c.id);
+        }}
       >
-        {#if b.icon}<span aria-hidden="true">{b.icon}</span>{/if}
-        <span>{b.name}</span>
-        {#if b.archivedAt}<small>(archiviert)</small>{/if}
+        {#if c.icon}<span aria-hidden="true">{c.icon}</span>{/if}
+        <span>{c.name}</span>
+        {#if c.archivedAt}<small>(archiviert)</small>{/if}
       </button>
     {/each}
   </div>

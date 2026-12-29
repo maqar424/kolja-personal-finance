@@ -5,12 +5,12 @@ import {
   averageSpent,
   keptCount,
   periodSummaries,
-  type HistoryBudget,
+  type HistoryCategory,
 } from './history';
 
-const haushalt: HistoryBudget = {
+const haushalt: HistoryCategory = {
   period: 'monthly',
-  amountHistory: [
+  budgetHistory: [
     { validFrom: '2026-05-01', amountCents: 30000 },
     { validFrom: '2026-12-01', amountCents: 35000 },
   ],
@@ -47,8 +47,8 @@ describe('periodSummaries', () => {
   });
 
   it('uses the historically valid planned amount (criterion 8)', () => {
-    expect(summaries.find((s) => s.key === '2026-11')?.plannedCents).toBe(30000);
-    expect(summaries.find((s) => s.key === '2026-12')?.plannedCents).toBe(35000);
+    expect(summaries.find((s) => s.key === '2026-11')?.budgetCents).toBe(30000);
+    expect(summaries.find((s) => s.key === '2026-12')?.budgetCents).toBe(35000);
   });
 
   it('computes spent, difference and status', () => {
@@ -90,9 +90,9 @@ describe('periodSummaries', () => {
   });
 
   it('handles yearly budgets', () => {
-    const urlaub: HistoryBudget = {
+    const urlaub: HistoryCategory = {
       period: 'yearly',
-      amountHistory: [{ validFrom: '2025-01-01', amountCents: 60000 }],
+      budgetHistory: [{ validFrom: '2025-01-01', amountCents: 60000 }],
       archivedAt: null,
     };
     const s = periodSummaries(
@@ -104,15 +104,59 @@ describe('periodSummaries', () => {
       '2026-12-01',
     );
     expect(s).toMatchObject([
-      { key: '2025', plannedCents: 60000, spentCents: 70000, diffCents: -10000, status: 'over' },
+      { key: '2025', budgetCents: 60000, spentCents: 70000, diffCents: -10000, status: 'over' },
       { key: '2026', status: 'running' },
     ]);
   });
 });
 
+describe('periodSummaries without budget', () => {
+  // Tracked only from May, budget of 300 € from September, removed again in November
+  const category: HistoryCategory = {
+    period: 'monthly',
+    budgetHistory: [
+      { validFrom: '2026-05-01', amountCents: null },
+      { validFrom: '2026-09-01', amountCents: 30000 },
+      { validFrom: '2026-11-01', amountCents: null },
+    ],
+    archivedAt: null,
+  };
+  const s = periodSummaries(category, expenses, '2026-12-01');
+
+  it('has no budget, difference or kept status in periods without budget', () => {
+    expect(s[0]).toMatchObject({
+      key: '2026-05',
+      budgetCents: null,
+      spentCents: 25000,
+      diffCents: null,
+      status: 'none',
+    });
+    expect(s.map((x) => x.status)).toEqual([
+      'none',
+      'none',
+      'none',
+      'none',
+      'kept',
+      'over',
+      'none',
+      'running',
+    ]);
+  });
+
+  it('only counts periods with a budget as kept or not', () => {
+    expect(keptCount(s)).toEqual({ kept: 1, completed: 2 });
+  });
+
+  it('averages spending regardless of the budget', () => {
+    expect(averageSpent(category, expenses, 3, '2026-12-01').averageCents).toBe(
+      Math.round((30000 + 31000 + 12345) / 3),
+    );
+  });
+});
+
 describe('activePeriodRange', () => {
   it('returns null without amount history', () => {
-    expect(activePeriodRange({ ...haushalt, amountHistory: [] }, '2026-12-01')).toBeNull();
+    expect(activePeriodRange({ ...haushalt, budgetHistory: [] }, '2026-12-01')).toBeNull();
   });
 
   it('uses the archive date in Berlin time', () => {
@@ -181,5 +225,6 @@ describe('averageHint', () => {
       'Du gibst im Schnitt 200\u00a0€ aus, geplant sind 300\u00a0€.',
     );
     expect(averageHint(null, 30000)).toBeNull();
+    expect(averageHint(36100, null)).toBeNull();
   });
 });

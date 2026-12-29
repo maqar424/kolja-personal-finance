@@ -17,11 +17,11 @@
 | Validierung | Zod (geteilt zwischen Client und Server) | Ein Schema für beide Seiten |
 | Frontend | Svelte 5 + Vite | Sehr kleines Bundle, schnell auf schwachen Handys und dem Pi |
 | PWA | `vite-plugin-pwa` | Manifest und minimaler Service Worker (nur für Installierbarkeit, kein Offline-Betrieb) |
-| Grafik | Handgeschriebenes SVG in Svelte-Komponenten | Keine Chart-Bibliothek nötig, volle Kontrolle über die Bargeld-Optik |
+| Grafik | Handgeschriebenes SVG/CSS in Svelte-Komponenten | Keine Chart-Bibliothek nötig für Füllstandsbalken und Verlaufsdiagramm |
 | Tests | Vitest, Playwright | Standard im Vite-Umfeld |
 | Betrieb | Docker (ein Container, `docker compose`) | Reproduzierbar, einfache Updates, Pi-Host bleibt sauber |
 
-Bewusst **nicht**: kein Postgres, kein Redis, kein Next.js/SSR-Framework, kein ORM (bei 3–4 Tabellen reicht SQL), keine CSS-Frameworks mit großem Laufzeitanteil.
+Bewusst **nicht**: kein Postgres, kein Redis, kein Next.js/SSR-Framework, kein ORM (bei einer Handvoll Tabellen reicht SQL), keine CSS-Frameworks mit großem Laufzeitanteil.
 
 ## Projektstruktur
 
@@ -29,16 +29,16 @@ Bewusst **nicht**: kein Postgres, kein Redis, kein Next.js/SSR-Framework, kein O
 /
 ├─ CLAUDE.md
 ├─ docs/                SPEC.md, ARCHITECTURE.md
-├─ shared/              reine Logik + Zod-Schemas (periods.ts, money.ts, denominate.ts, history.ts, analysis.ts)
+├─ shared/              reine Logik + Zod-Schemas (periods.ts, money.ts, budget.ts, category.ts, history.ts, analysis.ts)
 ├─ server/
 │  ├─ src/
 │  │  ├─ index.ts       Fastify-Start, statische Auslieferung von web/dist
 │  │  ├─ db.ts          Verbindung, Migrationen beim Start
-│  │  ├─ routes/        budgets, expenses, overview, history, analysis, export, dev-notes
+│  │  ├─ routes/        categories, expenses, overview, history, analysis, export, dev-notes
 │  └─ migrations/       001_init.sql, ...
 ├─ web/
 │  ├─ src/
-│  │  ├─ lib/components/  CashWallet.svelte, Banknote.svelte, Coin.svelte, BudgetCard.svelte, AmountPad.svelte
+│  │  ├─ lib/components/  CategoryCard.svelte, FillBar.svelte, AmountPad.svelte, SubcategoryPicker.svelte, …
 │  │  ├─ routes/ bzw. pages/
 │  └─ public/icons/
 ├─ scripts/            pull-dev-notes.mjs (Notizen vom Pi → docs/DEV_NOTES.md)
@@ -66,6 +66,7 @@ Service Worker und „Zum Startbildschirm hinzufügen“ brauchen **HTTPS**. Lö
 
 - SQLite im WAL-Modus, Datei `$DATA_DIR/finanz.db`.
 - Migrationen: nummerierte SQL-Dateien, Tabelle `schema_migrations`, Ausführung beim Start.
+- Beim Umbau auf Kategorien (Dezember 2026) wurde das Schema neu aufgesetzt (`001_init.sql`), ohne Datenübernahme. Findet der Server eine Datenbank im alten Schema (Tabelle `budget`), bricht er mit einem Hinweis ab, statt sie zu verändern; die alte Datenbank muss einmal gelöscht werden (`deploy/README.md`).
 - Keine Backup-Funktion in der App (entschieden). Der CSV/JSON-Export dient als manuelle Sicherung; Kolja regelt Backups später selbst.
 
 ## Online-only

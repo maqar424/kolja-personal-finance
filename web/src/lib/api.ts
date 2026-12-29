@@ -1,17 +1,18 @@
 import type {
   AnalysisDto,
   AveragesDto,
-  BudgetCreate,
-  BudgetDto,
-  BudgetHistoryDto,
-  BudgetPeriodDto,
-  BudgetUpdate,
+  CategoryCreate,
+  CategoryDto,
+  CategoryHistoryDto,
+  CategoryPeriodDto,
+  CategoryUpdate,
   DevNoteDto,
   DevNoteUpdate,
   ExpenseCreate,
   ExpenseDto,
   ExpenseUpdate,
   OverviewDto,
+  SubcategoryDto,
 } from '@finanz/shared';
 import { connection } from './state.svelte';
 
@@ -51,15 +52,18 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 export const api = {
   overview: () => request<OverviewDto>('GET', '/overview'),
 
-  budgets: (includeArchived = false) =>
-    request<BudgetDto[]>('GET', `/budgets${includeArchived ? '?includeArchived=1' : ''}`),
-  createBudget: (b: BudgetCreate) => request<BudgetDto>('POST', '/budgets', b),
-  updateBudget: (id: number, b: BudgetUpdate) => request<BudgetDto>('PATCH', `/budgets/${id}`, b),
-  archiveBudget: (id: number) => request<BudgetDto>('DELETE', `/budgets/${id}`),
-  budgetPeriod: (id: number, period?: string) =>
-    request<BudgetPeriodDto>(
+  categories: (includeArchived = false) =>
+    request<CategoryDto[]>('GET', `/categories${includeArchived ? '?includeArchived=1' : ''}`),
+  createCategory: (c: CategoryCreate) => request<CategoryDto>('POST', '/categories', c),
+  updateCategory: (id: number, c: CategoryUpdate) =>
+    request<CategoryDto>('PATCH', `/categories/${id}`, c),
+  archiveCategory: (id: number) => request<CategoryDto>('DELETE', `/categories/${id}`),
+  addSubcategory: (categoryId: number, name: string) =>
+    request<SubcategoryDto>('POST', `/categories/${categoryId}/subcategories`, { name }),
+  categoryPeriod: (id: number, period?: string) =>
+    request<CategoryPeriodDto>(
       'GET',
-      `/budgets/${id}/expenses${period ? `?period=${encodeURIComponent(period)}` : ''}`,
+      `/categories/${id}/expenses${period ? `?period=${encodeURIComponent(period)}` : ''}`,
     ),
 
   expense: (id: number) => request<ExpenseDto>('GET', `/expenses/${id}`),
@@ -68,7 +72,7 @@ export const api = {
     request<ExpenseDto>('PATCH', `/expenses/${id}`, e),
   deleteExpense: (id: number) => request<void>('DELETE', `/expenses/${id}`),
 
-  history: () => request<BudgetHistoryDto[]>('GET', '/history'),
+  history: () => request<CategoryHistoryDto[]>('GET', '/history'),
   averages: (months: number) => request<AveragesDto>('GET', `/averages?months=${months}`),
   analysis: (month: string) => request<AnalysisDto>('GET', `/analysis/${month}`),
 

@@ -30,20 +30,25 @@ export const TOP_UNNECESSARY_COUNT = 5;
 
 export interface AnalysisExpense {
   id: number;
-  budgetId: number;
+  categoryId: number;
+  subcategoryId: number | null;
   amountCents: Cents;
   date: string;
   necessity: Necessity;
   note: string | null;
 }
 
-export interface AnalysisBudget {
+export interface AnalysisCategory {
   id: number;
   name: string;
   period: PeriodType;
   archived: boolean;
-  /** Planned amount for the analysed month (monthly budgets); null if not active then. */
-  plannedCents: Cents | null;
+  /** True if the category existed in the analysed month. */
+  active: boolean;
+  /** Budget for the analysed month (monthly categories only); null without budget. */
+  budgetCents: Cents | null;
+  /** Names for the "not necessary" items; archived ones included. */
+  subcategories?: readonly { id: number; name: string }[];
 }
 
 export interface PrevMonthInput {
@@ -51,19 +56,22 @@ export interface PrevMonthInput {
   expenses: readonly Pick<AnalysisExpense, 'amountCents' | 'necessity'>[];
 }
 
-export interface MonthlyBudgetResult {
-  budgetId: number;
+/** A monthly category with a budget in the analysed month: kept or overdrawn. */
+export interface BudgetResult {
+  categoryId: number;
   name: string;
   archived: boolean;
-  plannedCents: Cents;
+  budgetCents: Cents;
   spentCents: Cents;
   diffCents: Cents;
   kept: boolean;
 }
 
-export interface YearlyBudgetResult {
-  budgetId: number;
+/** A category without monthly budget (yearly, or no budget): only its spending in the month. */
+export interface CategorySpending {
+  categoryId: number;
   name: string;
+  period: PeriodType;
   archived: boolean;
   spentCents: Cents;
 }
@@ -81,8 +89,9 @@ export interface NecessityShare {
 export interface TopItem {
   id: number;
   date: string;
-  budgetId: number;
-  budgetName: string;
+  categoryId: number;
+  categoryName: string;
+  subcategoryName: string | null;
   amountCents: Cents;
   note: string | null;
 }
@@ -107,8 +116,10 @@ export interface MonthAnalysis {
   interim: boolean;
   totalCents: Cents;
   expenseCount: number;
-  monthlyBudgets: MonthlyBudgetResult[];
-  yearlyBudgets: YearlyBudgetResult[];
+  /** Monthly categories with a budget. */
+  budgets: BudgetResult[];
+  /** All other categories (yearly ones, and those without budget) with their spending. */
+  others: CategorySpending[];
   necessity: NecessityShare[];
   unnecessaryPercent: number;
   topUnnecessary: TopItem[];
@@ -127,49 +138,56 @@ function joinNames(names: readonly string[]): string {
 }
 
 /**
- * Analyses one month: budgets kept or overdrawn, necessity shares, largest
- * "not necessary" items, comparison with the previous month, a short rule-based
- * summary and a traffic-light grade.
+ * Analyses one month: monthly budgets kept or overdrawn, spending of the other
+ * categories, necessity shares, largest "not necessary" items, comparison with
+ * the previous month, a short rule-based summary and a traffic-light grade.
  *
- * `expenses` must contain all expenses of the month (all budgets).
- * `budgets` must contain every budget that was active in the month or has
+ * `expenses` must contain all expenses of the month (all categories).
+ * `categories` must contain every category that was active in the month or has
  * expenses in it. `prevMonth` is null if there is no previous month data.
  */
 export function analyzeMonth(
   expenses: readonly AnalysisExpense[],
-  budgets: readonly AnalysisBudget[],
+  categories: readonly AnalysisCategory[],
   prevMonth: PrevMonthInput | null,
   options: { month: PeriodKey; today: string },
 ): MonthAnalysis {
   const { month, today } = options;
   const monthExpenses = expenses.filter((e) => periodKeyOf('monthly', e.date) === month);
   const interim = periodKeyOf('monthly', today) === month;
-  const budgetById = new Map(budgets.map((b) => [b.id, b]));
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const subcategoryNames = new Map(
+    categories.flatMap((c) => (c.subcategories ?? []).map((s) => [s.id, s.name] as const)),
+  );
 
-  const spentByBudget = new Map<number, Cents>();
+  const spentByCategory = new Map<number, Cents>();
   for (const e of monthExpenses) {
-    spentByBudget.set(e.budgetId, (spentByBudget.get(e.budgetId) ?? 0) + e.amountCents);
+    spentByCategory.set(e.categoryId, (spentByCategory.get(e.categoryId) ?? 0) + e.amountCents);
   }
 
-  const monthlyBudgets: MonthlyBudgetResult[] = [];
-  const yearlyBudgets: YearlyBudgetResult[] = [];
-  for (const b of budgets) {
-    const spentCents = spentByBudget.get(b.id) ?? 0;
-    if (b.period === 'monthly') {
-      if (b.plannedCents === null && spentCents === 0) continue;
-      const plannedCents = b.plannedCents ?? 0;
-      const diffCents = plannedCents - spentCents;
-      monthlyBudgets.push({
-        budgetId: b.id,
-        name: b.name,
-        archived: b.archived,
-        plannedCents,
+  const budgets: BudgetResult[] = [];
+  const others: CategorySpending[] = [];
+  for (const c of categories) {
+    const spentCents = spentByCategory.get(c.id) ?? 0;
+    if (c.period === 'monthly' && c.active && c.budgetCents !== null) {
+      const diffCents = c.budgetCents - spentCents;
+      budgets.push({
+        categoryId: c.id,
+        name: c.name,
+        archived: c.archived,
+        budgetCents: c.budgetCents,
         spentCents,
         diffCents,
         kept: diffCents >= 0,
       });
-    } else if (spentCents > 0 || !b.archived) {
-      yearlyBudgets.push({ budgetId: b.id, name: b.name, archived: b.archived, spentCents });
+    } else if (spentCents > 0 || (c.active && !c.archived)) {
+      others.push({
+        categoryId: c.id,
+        name: c.name,
+        period: c.period,
+        archived: c.archived,
+        spentCents,
+      });
     }
   }
 
@@ -196,8 +214,10 @@ export function analyzeMonth(
     .map((e) => ({
       id: e.id,
       date: e.date,
-      budgetId: e.budgetId,
-      budgetName: budgetById.get(e.budgetId)?.name ?? '?',
+      categoryId: e.categoryId,
+      categoryName: categoryById.get(e.categoryId)?.name ?? '?',
+      subcategoryName:
+        e.subcategoryId === null ? null : (subcategoryNames.get(e.subcategoryId) ?? null),
       amountCents: e.amountCents,
       note: e.note,
     }));
@@ -220,9 +240,9 @@ export function analyzeMonth(
     };
   }
 
-  const overCount = monthlyBudgets.filter((b) => !b.kept).length;
+  const overCount = budgets.filter((b) => !b.kept).length;
   const grade: Grade | null =
-    expenseCount === 0 && monthlyBudgets.length === 0
+    expenseCount === 0 && budgets.length === 0
       ? null
       : overCount >= GRADE_RED_MIN_BUDGETS_OVER ||
           unnecessaryPercent > GRADE_RED_MIN_UNNECESSARY_SHARE * 100
@@ -233,7 +253,7 @@ export function analyzeMonth(
 
   const summary = buildSummary({
     interim,
-    monthlyBudgets,
+    budgets,
     totalCents,
     expenseCount,
     unnecessaryPercent,
@@ -245,8 +265,8 @@ export function analyzeMonth(
     interim,
     totalCents,
     expenseCount,
-    monthlyBudgets,
-    yearlyBudgets,
+    budgets,
+    others,
     necessity,
     unnecessaryPercent,
     topUnnecessary,
@@ -259,20 +279,19 @@ export function analyzeMonth(
 /** Rule-based summary from fixed text blocks, 2–3 sentences (decided in O17: no AI). */
 function buildSummary(input: {
   interim: boolean;
-  monthlyBudgets: readonly MonthlyBudgetResult[];
+  budgets: readonly BudgetResult[];
   totalCents: Cents;
   expenseCount: number;
   unnecessaryPercent: number;
   comparison: MonthComparison | null;
 }): string[] {
-  const { interim, monthlyBudgets, totalCents, expenseCount, unnecessaryPercent, comparison } =
-    input;
+  const { interim, budgets, totalCents, expenseCount, unnecessaryPercent, comparison } = input;
   const sentences: string[] = [];
   const prevName = comparison ? monthName(comparison.prevMonth) : '';
 
-  // 1. Budgets
-  if (monthlyBudgets.length > 0) {
-    const over = monthlyBudgets.filter((b) => !b.kept);
+  // 1. Budgets (only monthly categories with a budget)
+  if (budgets.length > 0) {
+    const over = budgets.filter((b) => !b.kept);
     if (over.length === 0) {
       sentences.push(interim ? 'Bisher sind alle Budgets im Rahmen.' : 'Alle Budgets eingehalten.');
     } else if (over.length === 1) {

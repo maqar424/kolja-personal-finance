@@ -1,26 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeMonth, type AnalysisBudget, type AnalysisExpense } from './analysis';
+import { analyzeMonth, type AnalysisCategory, type AnalysisExpense } from './analysis';
 
-const budgets: AnalysisBudget[] = [
-  { id: 1, name: 'Haushalt', period: 'monthly', archived: false, plannedCents: 20000 },
-  { id: 2, name: 'Vergnügen', period: 'monthly', archived: false, plannedCents: 8000 },
-  { id: 3, name: 'Urlaub', period: 'yearly', archived: false, plannedCents: null },
+const cat = (
+  id: number,
+  name: string,
+  period: 'monthly' | 'yearly',
+  budgetCents: number | null,
+  extra: Partial<AnalysisCategory> = {},
+): AnalysisCategory => ({ id, name, period, archived: false, active: true, budgetCents, ...extra });
+
+const budgets: AnalysisCategory[] = [
+  cat(1, 'Haushalt', 'monthly', 20000, { subcategories: [{ id: 7, name: 'Süßes' }] }),
+  cat(2, 'Vergnügen', 'monthly', 8000),
+  cat(3, 'Urlaub', 'yearly', null),
 ];
 
 let nextId = 1;
 const ex = (
-  budgetId: number,
+  categoryId: number,
   amountCents: number,
   necessity: 1 | 2 | 3,
   date: string,
   note: string | null = null,
-): AnalysisExpense => ({ id: nextId++, budgetId, amountCents, necessity, date, note });
+  subcategoryId: number | null = null,
+): AnalysisExpense => ({
+  id: nextId++,
+  categoryId,
+  subcategoryId,
+  amountCents,
+  necessity,
+  date,
+  note,
+});
 
 // November 2026 test month. Total 400 €.
 const november: AnalysisExpense[] = [
   ex(1, 10000, 3, '2026-11-02', 'Wocheneinkauf'),
   ex(1, 6000, 2, '2026-11-09'),
-  ex(1, 2000, 1, '2026-11-12', 'Süßigkeiten'),
+  ex(1, 2000, 1, '2026-11-12', 'Süßigkeiten', 7),
   ex(2, 3000, 1, '2026-11-14', 'Kino'),
   ex(2, 2000, 1, '2026-11-20', 'Cocktails'),
   ex(2, 1500, 2, '2026-11-21'),
@@ -54,21 +71,21 @@ describe('analyzeMonth (criterion 10)', () => {
   });
 
   it('rates monthly budgets', () => {
-    expect(result.monthlyBudgets).toEqual([
+    expect(result.budgets).toEqual([
       {
-        budgetId: 1,
+        categoryId: 1,
         name: 'Haushalt',
         archived: false,
-        plannedCents: 20000,
+        budgetCents: 20000,
         spentCents: 18000,
         diffCents: 2000,
         kept: true,
       },
       {
-        budgetId: 2,
+        categoryId: 2,
         name: 'Vergnügen',
         archived: false,
-        plannedCents: 8000,
+        budgetCents: 8000,
         spentCents: 9000,
         diffCents: -1000,
         kept: false,
@@ -76,9 +93,9 @@ describe('analyzeMonth (criterion 10)', () => {
     ]);
   });
 
-  it('lists yearly budgets only with their spending', () => {
-    expect(result.yearlyBudgets).toEqual([
-      { budgetId: 3, name: 'Urlaub', archived: false, spentCents: 13000 },
+  it('lists the other categories only with their spending', () => {
+    expect(result.others).toEqual([
+      { categoryId: 3, name: 'Urlaub', period: 'yearly', archived: false, spentCents: 13000 },
     ]);
   });
 
@@ -93,15 +110,21 @@ describe('analyzeMonth (criterion 10)', () => {
   });
 
   it('lists the top 5 unnecessary items, largest first', () => {
-    expect(result.topUnnecessary.map((t) => [t.amountCents, t.note, t.budgetName, t.date])).toEqual(
-      [
-        [3000, 'Kino', 'Vergnügen', '2026-11-14'],
-        [2000, 'Cocktails', 'Vergnügen', '2026-11-20'], // same amount: newer first
-        [2000, 'Süßigkeiten', 'Haushalt', '2026-11-12'],
-        [1000, 'App', 'Vergnügen', '2026-11-30'],
-        [1000, 'Zeitschrift', 'Vergnügen', '2026-11-29'],
-      ],
-    );
+    expect(
+      result.topUnnecessary.map((t) => [
+        t.amountCents,
+        t.note,
+        t.categoryName,
+        t.subcategoryName,
+        t.date,
+      ]),
+    ).toEqual([
+      [3000, 'Kino', 'Vergnügen', null, '2026-11-14'],
+      [2000, 'Cocktails', 'Vergnügen', null, '2026-11-20'], // same amount: newer first
+      [2000, 'Süßigkeiten', 'Haushalt', 'Süßes', '2026-11-12'],
+      [1000, 'App', 'Vergnügen', null, '2026-11-30'],
+      [1000, 'Zeitschrift', 'Vergnügen', null, '2026-11-29'],
+    ]);
   });
 
   it('compares with the previous month', () => {
@@ -207,17 +230,42 @@ describe('analyzeMonth summaries and grades', () => {
     ]);
   });
 
-  it('skips monthly budgets that did not exist and keeps archived ones with spending', () => {
+  it('skips categories that did not exist and keeps archived ones with spending', () => {
     const r = analyzeMonth(
-      [ex(4, 500, 2, '2026-11-03')],
+      [ex(4, 500, 2, '2026-11-03'), ex(6, 700, 2, '2026-11-04')],
       [
-        { id: 4, name: 'Alt', period: 'monthly', archived: true, plannedCents: 1000 },
-        { id: 5, name: 'Neu', period: 'monthly', archived: false, plannedCents: null },
+        cat(4, 'Alt', 'monthly', 1000, { archived: true }),
+        cat(5, 'Neu', 'monthly', 1000, { active: false }),
+        cat(6, 'Alt ohne Budget', 'monthly', null, { archived: true }),
+        cat(8, 'Archiviert, leer', 'yearly', null, { archived: true }),
+        cat(9, 'Neu im Folgejahr', 'yearly', null, { active: false }),
       ],
       null,
       opts,
     );
-    expect(r.monthlyBudgets.map((b) => [b.name, b.archived])).toEqual([['Alt', true]]);
+    expect(r.budgets.map((b) => [b.name, b.archived])).toEqual([['Alt', true]]);
+    expect(r.others.map((b) => [b.name, b.spentCents])).toEqual([['Alt ohne Budget', 700]]);
+  });
+
+  it('treats monthly categories without budget like the other categories', () => {
+    const r = analyzeMonth(
+      [ex(10, 4000, 3, '2026-11-03'), ex(11, 9000, 1, '2026-11-04')],
+      [cat(10, 'Haushalt', 'monthly', null), cat(11, 'Anschaffungen', 'monthly', null)],
+      null,
+      opts,
+    );
+    expect(r.budgets).toEqual([]);
+    expect(r.others.map((b) => [b.name, b.spentCents])).toEqual([
+      ['Haushalt', 4000],
+      ['Anschaffungen', 9000],
+    ]);
+    // No budgets: the summary skips the budget sentence, the grade only looks at necessity
+    expect(r.summary).toEqual([
+      '69 % deiner Ausgaben waren nicht notwendig.',
+      'Insgesamt 130,00\u00a0€ ausgegeben.',
+    ]);
+    expect(r.grade).toBe('red');
+    expect(analyzeMonth([], [cat(10, 'Haushalt', 'monthly', null)], null, opts).grade).toBeNull();
   });
 
   it('uses singular "Punkt" for a one point difference', () => {

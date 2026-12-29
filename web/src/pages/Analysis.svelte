@@ -80,16 +80,16 @@
       {#each data.summary as sentence, i (i)}<p>{sentence}</p>{/each}
     </div>
 
-    <!-- 1. Budgets -->
-    <h2 class="section-title">Budgets</h2>
+    <!-- 1. Kategorien: monthly budgets rated, all others with their spending -->
+    <h2 class="section-title">Kategorien</h2>
     <div class="card list">
-      {#each data.monthlyBudgets as b (b.budgetId)}
+      {#each data.budgets as b (b.categoryId)}
         <div class="row">
           <span class="name">
             {b.name}
             {#if b.archived}<small class="muted">(archiviert)</small>{/if}
             <small class="muted block amount">
-              {formatEuro(b.spentCents)} von {formatEuro(b.plannedCents)}
+              {formatEuro(b.spentCents)} von {formatEuro(b.budgetCents)}
             </small>
           </span>
           <DiffBadge
@@ -98,17 +98,18 @@
           />
         </div>
       {/each}
-      {#each data.yearlyBudgets as b (b.budgetId)}
+      {#each data.others as c (c.categoryId)}
         <div class="row">
           <span class="name">
-            {b.name} <small class="muted">(Jahresbudget)</small>
-            {#if b.archived}<small class="muted">(archiviert)</small>{/if}
+            {c.name}
+            {#if c.period === 'yearly'}<small class="muted">(jährlich)</small>{/if}
+            {#if c.archived}<small class="muted">(archiviert)</small>{/if}
           </span>
-          <span class="amount muted">{formatEuro(b.spentCents)} diesen Monat</span>
+          <span class="amount muted">{formatEuro(c.spentCents)} diesen Monat</span>
         </div>
       {/each}
-      {#if !data.monthlyBudgets.length && !data.yearlyBudgets.length}
-        <p class="muted">Keine Budgets in diesem Monat.</p>
+      {#if !data.budgets.length && !data.others.length}
+        <p class="muted">Keine Kategorien in diesem Monat.</p>
       {/if}
     </div>
 
@@ -150,7 +151,11 @@
           <li class="row">
             <span class="name">
               {t.note ?? '—'}
-              <small class="muted block">{formatDate(t.date)} · {t.budgetName}</small>
+              <small class="muted block">
+                {formatDate(t.date)} · {t.categoryName}{t.subcategoryName
+                  ? ` · ${t.subcategoryName}`
+                  : ''}
+              </small>
             </span>
             <span class="amount strong">{formatEuro(t.amountCents)}</span>
           </li>

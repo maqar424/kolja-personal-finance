@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  amountForPeriod,
+  budgetForPeriod,
   fillLevel,
   firstValidFrom,
   remainingCents,
@@ -13,21 +13,28 @@ const history = [
   { validFrom: '2026-12-01', amountCents: 35000 },
 ];
 
-describe('amountForPeriod', () => {
+describe('budgetForPeriod', () => {
   it('takes the latest amount valid at the period start', () => {
-    expect(amountForPeriod(history, '2026-09-01')).toBe(30000);
-    expect(amountForPeriod(history, '2026-11-01')).toBe(30000);
-    expect(amountForPeriod(history, '2026-12-01')).toBe(35000);
-    expect(amountForPeriod(history, '2027-05-01')).toBe(35000);
+    expect(budgetForPeriod(history, '2026-09-01')).toBe(30000);
+    expect(budgetForPeriod(history, '2026-11-01')).toBe(30000);
+    expect(budgetForPeriod(history, '2026-12-01')).toBe(35000);
+    expect(budgetForPeriod(history, '2027-05-01')).toBe(35000);
   });
 
-  it('returns null before the budget existed', () => {
-    expect(amountForPeriod(history, '2026-08-01')).toBeNull();
-    expect(amountForPeriod([], '2026-08-01')).toBeNull();
+  it('returns null before the category existed', () => {
+    expect(budgetForPeriod(history, '2026-08-01')).toBeNull();
+    expect(budgetForPeriod([], '2026-08-01')).toBeNull();
+  });
+
+  it('returns null while the budget is removed', () => {
+    const withGap = [...history, { validFrom: '2027-01-01', amountCents: null }];
+    expect(budgetForPeriod(withGap, '2026-12-01')).toBe(35000);
+    expect(budgetForPeriod(withGap, '2027-03-01')).toBeNull();
+    expect(firstValidFrom([{ validFrom: '2026-05-01', amountCents: null }])).toBe('2026-05-01');
   });
 
   it('is independent of the entry order', () => {
-    expect(amountForPeriod([...history].reverse(), '2026-12-01')).toBe(35000);
+    expect(budgetForPeriod([...history].reverse(), '2026-12-01')).toBe(35000);
     expect(firstValidFrom([...history].reverse())).toBe('2026-09-01');
     expect(firstValidFrom([])).toBeNull();
   });

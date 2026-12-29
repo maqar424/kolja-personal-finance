@@ -18,19 +18,29 @@ export const exportRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) => 
   const filename = (ext: string) => `finanz-export-${ctx.today()}.${ext}`;
 
   app.get('/export.csv', async (_req, reply) => {
-    const budgets = new Map(
-      ctx.repo.listBudgets(ctx.today(), { includeArchived: true }).map((b) => [b.dto.id, b.dto]),
+    const categories = new Map(
+      ctx.repo.listCategories(ctx.today(), { includeArchived: true }).map((c) => [c.dto.id, c.dto]),
     );
-    const header = ['Datum', 'Budget', 'Periode', 'Betrag (EUR)', 'Notwendigkeit', 'Notiz'];
+    const header = [
+      'Datum',
+      'Kategorie',
+      'Unterkategorie',
+      'Periode',
+      'Betrag (EUR)',
+      'Notwendigkeit',
+      'Notiz',
+    ];
     const rows = ctx.repo
       .listExpenses()
       .reverse()
       .map((e) => {
-        const b = budgets.get(e.budgetId);
+        const c = categories.get(e.categoryId);
+        const sub = c?.subcategories.find((s) => s.id === e.subcategoryId);
         return [
           e.date,
-          b?.name ?? '',
-          b?.period === 'yearly' ? 'jährlich' : 'monatlich',
+          c?.name ?? '',
+          sub?.name ?? '',
+          c?.period === 'yearly' ? 'jährlich' : 'monatlich',
           csvAmount(e.amountCents),
           NECESSITY_LABELS[e.necessity],
           e.note ?? '',
@@ -47,9 +57,9 @@ export const exportRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) => 
     const today = ctx.today();
     const data = {
       exportedAt: ctx.now().toISOString(),
-      budgets: ctx.repo
-        .listBudgets(today, { includeArchived: true })
-        .map((b) => ({ ...b.dto, amountHistory: b.history })),
+      categories: ctx.repo
+        .listCategories(today, { includeArchived: true })
+        .map((c) => ({ ...c.dto, budgetHistory: c.history })),
       expenses: ctx.repo.listExpenses().reverse(),
     };
     return reply

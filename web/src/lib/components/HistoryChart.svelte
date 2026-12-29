@@ -7,7 +7,10 @@
     type PeriodType,
   } from '@finanz/shared';
 
-  /** Bar chart: spent per period, step line for the (historically correct) planned amount. */
+  /**
+   * Bar chart: spent per period, step line for the (historically correct)
+   * budget. Periods without budget have no line.
+   */
   let { periods, type }: { periods: PeriodSummary[]; type: PeriodType } = $props();
 
   const W = 320;
@@ -17,26 +20,28 @@
   const innerH = H - PAD.top - PAD.bottom;
 
   const max = $derived(
-    Math.max(1, ...periods.map((p) => Math.max(p.spentCents, p.plannedCents))) * 1.08,
+    Math.max(1, ...periods.map((p) => Math.max(p.spentCents, p.budgetCents ?? 0))) * 1.08,
   );
   const slot = $derived(innerW / Math.max(periods.length, 1));
   const barW = $derived(Math.min(26, slot * 0.62));
   const y = (cents: number) => PAD.top + innerH - (cents / max) * innerH;
   const label = (key: string) => (type === 'monthly' ? shortMonthName(key) : key);
 
-  const plannedPath = $derived(
+  const budgetPath = $derived(
     periods
       .map((p, i) => {
+        if (p.budgetCents === null) return '';
         const x0 = PAD.left + i * slot;
-        return `${i === 0 ? 'M' : 'L'} ${x0} ${y(p.plannedCents)} H ${x0 + slot}`;
+        // Start a new line segment after a period without budget.
+        const move = i === 0 || periods[i - 1]!.budgetCents === null ? 'M' : 'L';
+        return `${move} ${x0} ${y(p.budgetCents)} H ${x0 + slot}`;
       })
       .join(' '),
   );
-  const description = $derived(
-    periods
-      .map((p) => `${label(p.key)}: ${formatEuro(p.spentCents)} von ${formatEuro(p.plannedCents)}`)
-      .join('; '),
-  );
+  const last = $derived(periods.at(-1));
+  const text = (p: PeriodSummary) =>
+    `${label(p.key)}: ${formatEuro(p.spentCents)}${p.budgetCents === null ? '' : ` von ${formatEuro(p.budgetCents)}`}`;
+  const description = $derived(periods.map(text).join('; '));
 </script>
 
 <svg viewBox="0 0 {W} {H}" role="img" aria-label="Ausgaben je Zeitraum. {description}">
@@ -57,19 +62,14 @@
       rx="3"
       class="bar {p.status}"
     >
-      <title>{label(p.key)}: {formatEuro(p.spentCents)} von {formatEuro(p.plannedCents)}</title>
+      <title>{text(p)}</title>
     </rect>
     <text x={x + barW / 2} y={H - 6} text-anchor="middle" class="axis">{label(p.key)}</text>
   {/each}
-  <path d={plannedPath} fill="none" class="planned" />
-  {#if periods.length}
-    <text
-      x={W - PAD.right}
-      y={y(periods[periods.length - 1]!.plannedCents) - 4}
-      text-anchor="end"
-      class="axis"
-    >
-      geplant {formatEuroShort(periods[periods.length - 1]!.plannedCents)}
+  {#if budgetPath}<path d={budgetPath} fill="none" class="planned" />{/if}
+  {#if last && last.budgetCents !== null}
+    <text x={W - PAD.right} y={y(last.budgetCents) - 4} text-anchor="end" class="axis">
+      Budget {formatEuroShort(last.budgetCents)}
     </text>
   {/if}
 </svg>
@@ -87,6 +87,10 @@
   .bar.over {
     fill: var(--bad);
     opacity: 0.85;
+  }
+  .bar.none {
+    fill: var(--accent);
+    opacity: 0.55;
   }
   .bar.running {
     fill: var(--muted);

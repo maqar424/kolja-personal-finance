@@ -12,7 +12,7 @@ export default defineConfig({
       manifest: {
         name: 'Finanzen',
         short_name: 'Finanzen',
-        description: 'Budgets wie Bargeld im Portemonnaie',
+        description: 'Ausgaben nach Kategorien, mit oder ohne Budget',
         lang: 'de',
         start_url: '/',
         scope: '/',

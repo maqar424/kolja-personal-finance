@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { budgetCreateSchema, budgetUpdateSchema, expenseCreateSchema } from './schemas';
+import { categoryCreateSchema, categoryUpdateSchema, expenseCreateSchema } from './schemas';
 
 describe('expenseCreateSchema', () => {
-  const valid = { budgetId: 1, amountCents: 11260, necessity: 2, date: '2026-12-01' };
+  const valid = { categoryId: 1, amountCents: 11260, necessity: 2, date: '2026-12-01' };
 
-  it('accepts a valid expense', () => {
+  it('accepts a valid expense, with or without subcategory', () => {
     expect(expenseCreateSchema.parse(valid)).toEqual(valid);
+    expect(expenseCreateSchema.parse({ ...valid, subcategoryId: 3 }).subcategoryId).toBe(3);
+    expect(expenseCreateSchema.parse({ ...valid, subcategoryId: null }).subcategoryId).toBeNull();
   });
 
   it('requires a necessity rating (criterion 9)', () => {
@@ -30,21 +32,47 @@ describe('expenseCreateSchema', () => {
   });
 });
 
-describe('budget schemas', () => {
+describe('category schemas', () => {
   it('trims the name and validates the period', () => {
     expect(
-      budgetCreateSchema.parse({ name: '  Haushalt ', period: 'monthly', amountCents: 30000 }).name,
+      categoryCreateSchema.parse({ name: '  Haushalt ', period: 'monthly', budgetCents: 30000 })
+        .name,
     ).toBe('Haushalt');
+    expect(categoryCreateSchema.safeParse({ name: 'X', period: 'weekly' }).success).toBe(false);
+    expect(categoryCreateSchema.safeParse({ name: ' ', period: 'monthly' }).success).toBe(false);
+  });
+
+  it('makes the budget optional', () => {
+    expect(categoryCreateSchema.parse({ name: 'Urlaub', period: 'yearly' }).budgetCents).toBe(
+      undefined,
+    );
     expect(
-      budgetCreateSchema.safeParse({ name: 'X', period: 'weekly', amountCents: 1 }).success,
-    ).toBe(false);
+      categoryCreateSchema.parse({ name: 'Urlaub', period: 'yearly', budgetCents: null })
+        .budgetCents,
+    ).toBeNull();
     expect(
-      budgetCreateSchema.safeParse({ name: ' ', period: 'monthly', amountCents: 1 }).success,
+      categoryCreateSchema.safeParse({ name: 'Urlaub', period: 'yearly', budgetCents: 0 }).success,
     ).toBe(false);
+    expect(categoryUpdateSchema.safeParse({ budgetCents: null }).success).toBe(true);
   });
 
   it('does not allow changing the period', () => {
-    expect(budgetUpdateSchema.safeParse({ period: 'yearly' }).success).toBe(false);
-    expect(budgetUpdateSchema.safeParse({ amountCents: 35000 }).success).toBe(true);
+    expect(categoryUpdateSchema.safeParse({ period: 'yearly' }).success).toBe(false);
+    expect(categoryUpdateSchema.safeParse({ budgetCents: 35000 }).success).toBe(true);
+  });
+
+  it('rejects duplicate subcategory names', () => {
+    const r = categoryUpdateSchema.safeParse({
+      subcategories: [{ id: 1, name: 'Drogerie' }, { name: ' drogerie ' }],
+    });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe('„drogerie“ steht doppelt in der Liste.');
+    expect(
+      categoryCreateSchema.safeParse({
+        name: 'Haushalt',
+        period: 'monthly',
+        subcategories: [{ name: 'Drogerie' }, { name: 'Lebensmittel' }],
+      }).success,
+    ).toBe(true);
   });
 });

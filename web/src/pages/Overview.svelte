@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { periodLabel } from '@finanz/shared';
+  import { monthName, periodLabel } from '@finanz/shared';
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
-  import BudgetCard from '../lib/components/BudgetCard.svelte';
+  import CategoryCard from '../lib/components/CategoryCard.svelte';
   import { analysisSeen, markAnalysisSeen } from '../lib/analysis-seen';
-  import { monthName } from '@finanz/shared';
   import { overviewCache } from '../lib/state.svelte';
 
   let error = $state<string | null>(null);
@@ -32,8 +31,9 @@
   }
 
   onMount(() => {
-    // Show the cached overview first, then load the current one so that
-    // changed amounts animate (money glides out of the wallet).
+    // Show the cached overview first, then load the current one; the category
+    // that just changed is scrolled into view and highlighted briefly, and its
+    // fill bar glides to the new value.
     highlightId = overviewCache.highlightId;
     overviewCache.highlightId = null;
     const delay = highlightId !== null && overviewCache.data ? 350 : 0;
@@ -74,39 +74,37 @@
     {/if}
 
     {#if data.monthly.length}
-      <h2 class="section-title">Monatsbudgets</h2>
+      <h2 class="section-title">Monatlich</h2>
       <div class="stack">
-        {#each data.monthly as b (b.id)}
-          <div data-card-id={b.id}><BudgetCard budget={b} highlight={highlightId === b.id} /></div>
+        {#each data.monthly as c (c.id)}
+          <div data-card-id={c.id}>
+            <CategoryCard category={c} highlight={highlightId === c.id} />
+          </div>
         {/each}
       </div>
     {/if}
 
     {#if data.yearly.length}
-      <h2 class="section-title">Jahresbudgets {data.date.slice(0, 4)}</h2>
+      <h2 class="section-title">Jährlich · {data.date.slice(0, 4)}</h2>
       <div class="stack">
-        {#each data.yearly as b (b.id)}
-          <div data-card-id={b.id}><BudgetCard budget={b} highlight={highlightId === b.id} /></div>
+        {#each data.yearly as c (c.id)}
+          <div data-card-id={c.id}>
+            <CategoryCard category={c} highlight={highlightId === c.id} />
+          </div>
         {/each}
       </div>
     {/if}
 
     {#if !data.monthly.length && !data.yearly.length}
       <div class="card empty">
-        <p>Noch keine Budgets.</p>
-        <a class="btn" href="#/budgets">Budget anlegen</a>
+        <p>Noch keine Kategorien.</p>
+        <a class="btn" href="#/kategorien">Kategorie anlegen</a>
       </div>
     {/if}
   {:else if !error}
     <p class="muted loading">Lade …</p>
   {/if}
 </div>
-
-{#if data && data.monthly.length + data.yearly.length > 0}
-  <a href="#/neu" class="fab" aria-label="Ausgabe erfassen">
-    <span aria-hidden="true">+</span>
-  </a>
-{/if}
 
 <style>
   .month {
@@ -146,27 +144,5 @@
   .loading {
     padding: 40px 0;
     text-align: center;
-  }
-  .fab {
-    position: fixed;
-    right: max(20px, calc(50vw - 260px));
-    bottom: calc(24px + var(--safe-bottom));
-    z-index: 10;
-    display: grid;
-    place-items: center;
-    width: 68px;
-    height: 68px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--accent-text);
-    font-size: 2.4rem;
-    font-weight: 300;
-    text-decoration: none;
-    box-shadow:
-      0 6px 20px color-mix(in srgb, var(--accent) 45%, transparent),
-      0 2px 4px rgb(0 0 0 / 15%);
-  }
-  .fab:active {
-    transform: scale(0.95);
   }
 </style>

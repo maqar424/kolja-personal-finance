@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openDb, runMigrations } from './db';
+import { LEGACY_DB_MESSAGE, openDb, runMigrations } from './db';
 
 describe('migrations', () => {
   it('are applied once', () => {
@@ -10,27 +10,45 @@ describe('migrations', () => {
       .pluck()
       .all();
     expect(tables).toEqual([
-      'budget',
-      'budget_amount_history',
+      'category',
+      'category_budget',
       'dev_note',
       'expense',
       'schema_migrations',
       'settings',
+      'subcategory',
     ]);
     db.close();
   });
 
-  it('enforces integer-cent constraints', () => {
+  it('refuses a database of the old budget schema', () => {
     const db = openDb(':memory:');
-    db.prepare(
-      "INSERT INTO budget (name, period, amount_cents, created_at) VALUES ('X', 'monthly', 100, 'now')",
-    ).run();
+    db.exec('CREATE TABLE budget (id INTEGER PRIMARY KEY)');
+    expect(() => runMigrations(db)).toThrow(LEGACY_DB_MESSAGE);
+    db.close();
+  });
+
+  it('enforces integer-cent and subcategory constraints', () => {
+    const db = openDb(':memory:');
+    db.exec(`
+      INSERT INTO category (id, name, period, created_at) VALUES (1, 'A', 'monthly', 'n'), (2, 'B', 'monthly', 'n');
+      INSERT INTO subcategory (id, category_id, name, created_at) VALUES (10, 1, 'A1', 'n'), (20, 2, 'B1', 'n');
+    `);
     const insert = db.prepare(
-      "INSERT INTO expense (budget_id, amount_cents, date, necessity, created_at, updated_at) VALUES (1, ?, '2026-12-01', ?, 'n', 'n')",
+      "INSERT INTO expense (category_id, subcategory_id, amount_cents, date, necessity, created_at, updated_at) VALUES (1, ?, ?, '2026-12-01', ?, 'n', 'n')",
     );
-    expect(() => insert.run(0, 1)).toThrow();
-    expect(() => insert.run(100, 4)).toThrow();
-    expect(() => insert.run(100, 2)).not.toThrow();
+    expect(() => insert.run(null, 0, 1)).toThrow();
+    expect(() => insert.run(null, 100, 4)).toThrow();
+    expect(() => insert.run(null, 100, 2)).not.toThrow();
+    expect(() => insert.run(10, 100, 2)).not.toThrow();
+    // subcategory of another category
+    expect(() => insert.run(20, 100, 2)).toThrow();
+
+    const budget = db.prepare(
+      'INSERT INTO category_budget (category_id, valid_from, amount_cents) VALUES (1, ?, ?)',
+    );
+    expect(() => budget.run('2026-11-01', null)).not.toThrow();
+    expect(() => budget.run('2026-12-01', 0)).toThrow();
     db.close();
   });
 });

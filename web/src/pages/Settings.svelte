@@ -4,8 +4,8 @@
   <h2 class="section-title">Export</h2>
   <div class="card stack">
     <p class="hint">
-      Alle Budgets und Ausgaben als Datei herunterladen, z. B. für eine Tabellenkalkulation oder als
-      eigene Sicherung.
+      Alle Kategorien und Ausgaben als Datei herunterladen, z. B. für eine Tabellenkalkulation oder
+      als eigene Sicherung.
     </p>
     <div class="buttons">
       <a class="btn secondary" href="/api/export.csv" download>⬇ CSV</a>

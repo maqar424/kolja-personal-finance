@@ -1,8 +1,10 @@
 # Persönliche Finanz-PWA
 
-Eine schlichte, selbst gehostete Budget-App für den Raspberry Pi. Jedes Budget wird wie **Bargeld im Portemonnaie** dargestellt, damit man auch beim digitalen Bezahlen sieht, wie viel noch übrig ist.
+Eine schlichte, selbst gehostete Finanz-App für den Raspberry Pi. Ausgaben landen in Kategorien (optional mit Unterkategorien); pro Kategorie kann es ein Budget geben, dann zeigt die App, wie viel noch übrig ist.
 
-- Monatliche Budgets (z. B. Haushalt, Vergnügen) und jährliche Budgets (z. B. Urlaub, Klamotten), frei anlegbar
+- Monatliche und jährliche Kategorien (z. B. Haushalt, Anschaffungen, Urlaub), frei anlegbar, Budget optional
+- Unterkategorien (z. B. Drogerie, Lebensmittel), beim Erfassen schnell auswählbar
+- Erfassen direkt von der Übersicht: jede Kategorie hat ihr eigenes „+“
 - Ausgaben mit Bewertung „überhaupt nicht notwendig / okay / sehr notwendig“
 - Historie, Durchschnitt und Monatsanalyse
 - Notizfeld für Entwicklungswünsche, das in die nächste Claude-Code-Session einfließt

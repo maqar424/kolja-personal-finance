@@ -7,7 +7,7 @@ import type { Db } from './db';
 import { HttpError } from './http-error';
 import { Repo } from './repo';
 import { analysisRoutes } from './routes/analysis';
-import { budgetRoutes } from './routes/budgets';
+import { categoryRoutes } from './routes/categories';
 import { devNoteRoutes } from './routes/dev-notes';
 import { expenseRoutes } from './routes/expenses';
 import { exportRoutes } from './routes/export';
@@ -40,7 +40,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(
     async (api) => {
       await api.register(overviewRoutes, ctx);
-      await api.register(budgetRoutes, ctx);
+      await api.register(categoryRoutes, ctx);
       await api.register(expenseRoutes, ctx);
       await api.register(historyRoutes, ctx);
       await api.register(analysisRoutes, ctx);
