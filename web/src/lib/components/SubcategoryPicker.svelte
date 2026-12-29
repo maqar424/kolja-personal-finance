@@ -133,7 +133,7 @@
     min-height: 42px;
     padding: 6px 14px;
     border: 2px solid var(--line);
-    border-radius: 999px;
+    border-radius: 3px;
     background: var(--card);
     font-weight: 600;
   }

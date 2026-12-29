@@ -230,7 +230,7 @@
     width: 32px;
     height: 22px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 3px;
     background: var(--bg);
     font-size: 0.65rem;
     color: var(--muted);

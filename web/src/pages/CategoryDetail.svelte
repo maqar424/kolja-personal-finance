@@ -175,7 +175,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 4px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--bg);
   }
   .nav-btn {
@@ -183,7 +183,7 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: 3px;
     font-size: 1.6rem;
     text-decoration: none;
   }
@@ -233,7 +233,7 @@
   .tag {
     margin-left: 4px;
     padding: 1px 8px;
-    border-radius: 99px;
+    border-radius: 3px;
     background: color-mix(in srgb, var(--category-color) 12%, var(--track));
     font-size: 0.75rem;
     font-weight: 600;

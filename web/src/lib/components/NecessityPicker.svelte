@@ -56,7 +56,7 @@
     min-height: 92px;
     padding: 10px 6px;
     border: 2px solid var(--line);
-    border-radius: 16px;
+    border-radius: 3px;
     background: var(--card);
     text-align: center;
     transition:

@@ -53,7 +53,7 @@
     min-height: 54px;
     padding: 8px 14px;
     border: 2px solid var(--line);
-    border-radius: 14px;
+    border-radius: 3px;
     background: var(--card);
     font-weight: 600;
     text-align: left;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { monthName, periodLabel } from '@finanz/shared';
+  import { monthName } from '@finanz/shared';
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
   import CategoryCard from '../lib/components/CategoryCard.svelte';
@@ -54,6 +54,12 @@
       document.removeEventListener('visibilitychange', onVisible);
     };
   });
+
+  const kicker = $derived.by(() => {
+    const days = data?.monthly[0]?.daysRemaining;
+    if (days === undefined) return 'Übersicht';
+    return `Übersicht · noch ${days} ${days === 1 ? 'Tag' : 'Tage'}`;
+  });
 </script>
 
 <div class="page">
@@ -62,7 +68,12 @@
   {/if}
 
   {#if data}
-    <h1 class="month">{periodLabel('monthly', data.monthKey)}</h1>
+    <header class="masthead">
+      <span class="kicker">{kicker}</span>
+      <h1 class="month">
+        {monthName(data.monthKey)} <span class="year">{data.monthKey.slice(0, 4)}</span>
+      </h1>
+    </header>
 
     {#if readyMonth}
       <div class="card analysis-hint">
@@ -75,7 +86,7 @@
 
     {#if data.monthly.length}
       <h2 class="section-title">Monatlich</h2>
-      <div class="stack">
+      <div class="ledger">
         {#each data.monthly as c (c.id)}
           <div data-card-id={c.id}>
             <CategoryCard category={c} highlight={highlightId === c.id} />
@@ -86,7 +97,7 @@
 
     {#if data.yearly.length}
       <h2 class="section-title">Jährlich · {data.date.slice(0, 4)}</h2>
-      <div class="stack">
+      <div class="ledger">
         {#each data.yearly as c (c.id)}
           <div data-card-id={c.id}>
             <CategoryCard category={c} highlight={highlightId === c.id} />
@@ -107,19 +118,42 @@
 </div>
 
 <style>
+  .masthead {
+    display: grid;
+    gap: 4px;
+    margin-top: 6px;
+    padding-bottom: 14px;
+    border-bottom: 3px double var(--text);
+  }
+  .kicker {
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
   .month {
-    margin: 8px 4px 0;
-    font-size: 1.6rem;
-    font-weight: 800;
+    font-size: 2.9rem;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .year {
+    color: var(--muted);
+    font-style: italic;
+    font-weight: 400;
   }
   .analysis-hint {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 12px;
+    margin-top: 14px;
     padding: 4px 4px 4px 16px;
-    background: var(--good-bg);
+    background: var(--text);
+    color: var(--bg);
     box-shadow: none;
+  }
+  .analysis-hint .close {
+    color: var(--bg);
   }
   .analysis-hint a {
     flex: 1;
@@ -131,7 +165,7 @@
     width: 40px;
     height: 40px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 3px;
     background: transparent;
     font-size: 1.4rem;
     color: var(--muted);

@@ -30,7 +30,7 @@
     display: flex;
     height: 30px;
     overflow: hidden;
-    border-radius: 9px;
+    border-radius: 3px;
     background: var(--track);
   }
   .seg {

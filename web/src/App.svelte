@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fade, fly } from 'svelte/transition';
+  import { fly } from 'svelte/transition';
   import { motion } from './lib/motion';
   import { route } from './lib/router.svelte';
   import { connection, toast } from './lib/state.svelte';
@@ -13,50 +13,57 @@
   import Settings from './pages/Settings.svelte';
   import NotFound from './pages/NotFound.svelte';
 
-  let menuOpen = $state(false);
-
-  const menu = [
-    { href: '#/', label: 'Übersicht', icon: '🏠' },
-    { href: '#/historie', label: 'Historie & Analyse', icon: '📊' },
-    { href: '#/kategorien', label: 'Kategorien verwalten', icon: '🗂️' },
-    { href: '#/notizen', label: 'Entwicklungsnotizen', icon: '📝' },
-    { href: '#/einstellungen', label: 'Einstellungen & Export', icon: '⚙️' },
+  // Bottom tab bar. `pages` lists the routes that belong to each tab.
+  const tabs = [
+    {
+      href: '#/',
+      label: 'Übersicht',
+      pages: ['', 'kategorie'],
+      paths: ['M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z'],
+    },
+    {
+      href: '#/historie',
+      label: 'Historie',
+      pages: ['historie', 'analyse'],
+      paths: ['M5 20V11', 'M12 20V5', 'M19 20v-6', 'M3 20h18'],
+    },
+    {
+      href: '#/kategorien',
+      label: 'Kategorien',
+      pages: ['kategorien'],
+      paths: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
+    },
+    {
+      href: '#/notizen',
+      label: 'Notizen',
+      pages: ['notizen'],
+      paths: ['M5 19h3.5L19 8.5 15.5 5 5 15.5z', 'M13.5 7l3.5 3.5'],
+    },
+    {
+      href: '#/einstellungen',
+      label: 'Einstellungen',
+      pages: ['einstellungen'],
+      paths: [
+        'M4 7h9',
+        'M17 7h3',
+        'M4 17h3',
+        'M11 17h9',
+        'M13 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+        'M7 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      ],
+    },
   ];
 
   const page = $derived(route.path[0] ?? '');
   const id = $derived(Number(route.path[1]));
-
-  $effect(() => {
-    void route.path;
-    menuOpen = false;
-  });
+  const showTabs = $derived(page !== 'neu' && page !== 'ausgabe');
 </script>
 
 <header class="topbar">
-  <a href="#/" class="brand" aria-label="Zur Übersicht">👛 <span>Finanzen</span></a>
-  <button
-    class="menu-btn"
-    aria-expanded={menuOpen}
-    aria-controls="main-menu"
-    onclick={() => (menuOpen = !menuOpen)}
-  >
-    <span aria-hidden="true">☰</span><span class="visually-hidden">Menü</span>
-  </button>
+  <a href="#/" class="brand" aria-label="Zur Übersicht">
+    Finanzen<span aria-hidden="true">.</span>
+  </a>
 </header>
-
-{#if menuOpen}
-  <button
-    class="backdrop"
-    aria-label="Menü schließen"
-    onclick={() => (menuOpen = false)}
-    transition:fade={{ duration: motion(150) }}
-  ></button>
-  <nav id="main-menu" class="menu" transition:fly={{ y: -8, duration: motion(180) }}>
-    {#each menu as item (item.href)}
-      <a href={item.href}><span aria-hidden="true">{item.icon}</span> {item.label}</a>
-    {/each}
-  </nav>
-{/if}
 
 {#if connection.offline}
   <div class="offline" role="alert">📡 Pi nicht erreichbar – bitte Verbindung prüfen.</div>
@@ -88,6 +95,23 @@
   {/if}
 </main>
 
+{#if showTabs}
+  <nav class="tabs" aria-label="Hauptnavigation">
+    {#each tabs as tab (tab.href)}
+      <a
+        href={tab.href}
+        class:active={tab.pages.includes(page)}
+        aria-current={tab.pages.includes(page) ? 'page' : undefined}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {#each tab.paths as d (d)}<path {d} />{/each}
+        </svg>
+        <span>{tab.label}</span>
+      </a>
+    {/each}
+  </nav>
+{/if}
+
 {#if toast.text}
   {#key toast.id}
     <div class="toast" role="status" transition:fly={{ y: 20, duration: motion(200) }}>
@@ -111,45 +135,54 @@
     backdrop-filter: blur(8px);
   }
   .brand {
-    font-weight: 800;
-    font-size: 1.1rem;
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     text-decoration: none;
   }
-  .menu-btn {
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 12px;
-    background: transparent;
-    font-size: 1.4rem;
+  .brand span {
+    color: var(--accent);
   }
-  .backdrop {
+  .tabs {
     position: fixed;
-    inset: 0;
-    z-index: 30;
-    border: 0;
-    background: rgb(0 0 0 / 20%);
-  }
-  .menu {
-    position: fixed;
-    z-index: 31;
-    top: calc(env(safe-area-inset-top, 0px) + 56px);
-    right: max(12px, calc(50vw - 268px));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 25;
     display: grid;
-    min-width: 240px;
-    padding: 8px;
-    border-radius: 16px;
-    background: var(--card);
-    box-shadow: 0 10px 40px rgb(0 0 0 / 18%);
-  }
-  .menu a {
-    padding: 12px 14px;
-    border-radius: 10px;
-    text-decoration: none;
-    font-weight: 600;
-  }
-  .menu a:hover {
+    grid-template-columns: repeat(5, 1fr);
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 6px 4px calc(6px + var(--safe-bottom));
+    border-top: 1px solid var(--text);
     background: var(--bg);
+  }
+  .tabs a {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 6px 0 4px;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+  }
+  .tabs a.active {
+    color: var(--text);
+  }
+  .tabs a.active svg {
+    stroke: var(--accent);
+  }
+  .tabs svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .offline {
     max-width: 560px;
@@ -167,11 +200,11 @@
     z-index: 40;
     transform: translateX(-50%);
     padding: 10px 18px;
-    border-radius: 999px;
-    background: #222;
-    color: #fff;
+    border-radius: 2px;
+    background: var(--text);
+    color: var(--bg);
     font-weight: 600;
-    box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+    box-shadow: 4px 4px 0 var(--accent);
     white-space: nowrap;
   }
 </style>

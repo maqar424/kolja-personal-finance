@@ -213,7 +213,7 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--card);
     font-size: 1.6rem;
     text-decoration: none;
@@ -224,7 +224,7 @@
   }
   .tag {
     padding: 2px 10px;
-    border-radius: 99px;
+    border-radius: 3px;
     background: var(--warn-bg);
     font-size: 0.75rem;
     font-weight: 700;

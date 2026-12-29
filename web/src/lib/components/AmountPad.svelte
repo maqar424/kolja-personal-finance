@@ -77,18 +77,17 @@
   .key {
     height: 54px;
     border: 0;
-    border-radius: 14px;
+    border-radius: 3px;
     background: var(--card);
-    box-shadow:
-      0 1px 0 var(--line),
-      0 1px 3px rgb(0 0 0 / 6%);
+    box-shadow: inset 0 0 0 1px var(--line);
     font-size: 1.4rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     touch-action: manipulation;
   }
   .key:active {
-    background: var(--track);
+    background: var(--text);
+    color: var(--bg);
   }
   .key.back {
     font-size: 1.3rem;

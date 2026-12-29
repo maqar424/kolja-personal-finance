@@ -191,14 +191,14 @@
     gap: 4px;
     margin-top: 12px;
     padding: 3px;
-    border-radius: 10px;
+    border-radius: 3px;
     background: var(--track);
   }
   .seg button {
     min-width: 40px;
     min-height: 32px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 3px;
     background: transparent;
     font-weight: 700;
   }
@@ -232,7 +232,7 @@
     grid-column: 1 / -1;
     margin: 4px 0 0;
     padding: 8px 10px;
-    border-radius: 10px;
+    border-radius: 3px;
     background: var(--warn-bg);
     font-size: 0.9rem;
   }
@@ -255,7 +255,7 @@
   .tag {
     margin-left: 6px;
     padding: 2px 8px;
-    border-radius: 99px;
+    border-radius: 3px;
     background: var(--track);
     font-size: 0.7rem;
   }

@@ -361,13 +361,13 @@
     grid-template-columns: 1fr 1fr;
     gap: 6px;
     padding: 4px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--bg);
   }
   .seg button {
     min-height: 42px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 3px;
     background: transparent;
     font-weight: 600;
   }
@@ -398,7 +398,7 @@
     width: 42px;
     height: 42px;
     border: 2px solid var(--line);
-    border-radius: 10px;
+    border-radius: 3px;
     background: var(--card);
     font-size: 1.3rem;
   }
@@ -435,7 +435,7 @@
     width: 32px;
     height: 20px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 3px;
     background: var(--bg);
     font-size: 0.6rem;
     color: var(--muted);
@@ -447,7 +447,7 @@
     width: 42px;
     height: 42px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 3px;
     background: var(--bad-bg);
     color: var(--bad);
     font-size: 1.3rem;

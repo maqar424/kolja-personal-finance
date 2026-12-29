@@ -10,45 +10,45 @@
   );
 </script>
 
-<div
-  class="card category-card"
+<!-- A ledger entry on the overview: name line, large serif amount, thin bar, ruled below. -->
+<article
+  class="entry"
   class:highlight
   style:--category-color={category.color ?? 'var(--accent)'}
   data-testid="category-card"
   data-category={category.name}
 >
   <a class="main" href="#/kategorie/{category.id}">
-    <h3>
-      {#if category.icon}<span class="icon" aria-hidden="true">{category.icon}</span>{/if}
+    <span class="name">
+      <span class="swatch" aria-hidden="true"></span>
       {category.name}
-      <span class="chev" aria-hidden="true">›</span>
-    </h3>
+      <span class="icon" aria-hidden="true">{category.icon ?? ''}</span>
+    </span>
 
     {#if category.budgetCents !== null && category.remainingCents !== null}
-      <div class="numbers">
-        <div>
-          <div class="big amount" class:neg={category.remainingCents < 0} data-testid="remaining">
-            {formatEuro(category.remainingCents)}
-          </div>
-          <div class="muted sub">
-            {category.remainingCents < 0 ? 'überzogen' : 'übrig'} von
-            <span class="amount">{formatEuro(category.budgetCents)}</span>
-          </div>
-        </div>
-        <div class="target muted">
-          Soll heute:<br /><span class="amount">{formatEuro(category.targetTodayCents ?? 0)}</span>
-        </div>
-      </div>
+      <span class="figures">
+        <span class="big amount" class:neg={category.remainingCents < 0} data-testid="remaining">
+          {formatEuro(category.remainingCents)}
+        </span>
+        <span class="of">
+          {category.remainingCents < 0 ? 'überzogen' : 'übrig'} von
+          <span class="amount">{formatEuro(category.budgetCents)}</span>
+        </span>
+      </span>
       <FillBar
         amountCents={category.budgetCents}
         remainingCents={category.remainingCents}
         targetCents={category.targetTodayCents ?? 0}
       />
+      <span class="note">
+        Soll heute <span class="amount">{formatEuro(category.targetTodayCents ?? 0)}</span>
+      </span>
     {:else}
-      <div>
-        <div class="big amount" data-testid="spent">{formatEuro(category.spentCents)}</div>
-        <div class="muted sub">{when} ausgegeben</div>
-      </div>
+      <span class="figures">
+        <span class="big amount" data-testid="spent">{formatEuro(category.spentCents)}</span>
+        <span class="of">{when} ausgegeben</span>
+      </span>
+      <span class="note">ohne Budget</span>
     {/if}
   </a>
 
@@ -62,85 +62,89 @@
       <span aria-hidden="true">+</span>
     </a>
   {/if}
-</div>
+</article>
 
 <style>
-  .category-card {
+  .entry {
     position: relative;
-    padding: 0;
-    border-top: 4px solid var(--category-color);
-    transition: box-shadow 0.3s;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 0.4s;
   }
-  .category-card.highlight {
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--category-color) 45%, transparent),
-      var(--shadow);
+  .entry.highlight {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
   }
   .main {
     display: grid;
-    gap: 10px;
-    padding: 14px 76px 16px 16px;
-    border-radius: var(--radius);
+    gap: 6px;
+    padding: 16px 60px 16px 0;
     text-decoration: none;
   }
-  .main:active {
-    background: color-mix(in srgb, var(--category-color) 5%, transparent);
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
-  h3 {
-    font-size: 1.1rem;
+  .swatch {
+    width: 10px;
+    height: 10px;
+    background: var(--category-color);
   }
   .icon {
-    margin-right: 4px;
+    font-size: 0.95rem;
+    letter-spacing: 0;
   }
-  .chev {
-    margin-left: 2px;
-    color: var(--muted);
-  }
-  .numbers {
+  .figures {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
   }
   .big {
-    font-size: 1.8rem;
-    font-weight: 800;
+    font-size: 2.3rem;
+    font-weight: 700;
     letter-spacing: -0.02em;
-    line-height: 1.1;
+    line-height: 1.05;
   }
-  .sub {
-    font-size: 0.9rem;
+  .of {
+    color: var(--muted);
+    font-family: var(--serif);
+    font-size: 0.95rem;
+    font-style: italic;
   }
-  .target {
-    font-size: 0.8rem;
-    text-align: right;
-  }
-  /* The fill bar spans the whole card width, under the "+" button. */
-  .main :global(.bar) {
-    margin-right: -60px;
+  .note {
+    color: var(--muted);
+    font-size: 0.78rem;
   }
   .add {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 50%;
+    right: 0;
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
+    width: 46px;
+    height: 46px;
+    margin-top: -23px;
+    border: 1.5px solid var(--text);
     border-radius: 50%;
-    background: var(--category-color);
-    color: #fff;
-    font-size: 2rem;
-    font-weight: 300;
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 1.8rem;
     line-height: 1;
     text-decoration: none;
-    box-shadow: 0 3px 10px color-mix(in srgb, var(--category-color) 40%, transparent);
+  }
+  .add span {
+    margin-top: -3px;
   }
   .add:active {
-    transform: scale(0.94);
+    background: var(--text);
+    color: var(--bg);
   }
   @media (prefers-reduced-motion: reduce) {
-    .category-card {
+    .entry {
       transition: none;
     }
   }
